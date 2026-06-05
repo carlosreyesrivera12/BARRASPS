@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d12">
+<title>LOGÍVERA · Distribución Mayorista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --bg:#0a0d12; --bg2:#0d1219; --panel:#111824; --panel2:#0e141d; --panelHi:#16202e;
+  --ink:#eef4f8; --muted:#86a0b3; --line:#1c2a3a; --line2:#2a3d52;
+  --acc:#ff7a18; --acc2:#ffc24a; --accGlow:rgba(255,122,24,.35);
+  --ok:#34d8a6; --warn:#ffb43d; --bad:#ff5d62; --info:#52c4ff; --ret:#b388ff;
+  --urg:#ff4d5e; --mod:#ffb43d; --norm:#52c4ff;
+  --disp:Sora,system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --r:14px; --rs:10px;
+  --shadow:0 10px 40px rgba(0,0,0,.45);
+  --ease:cubic-bezier(.4,0,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:
+   radial-gradient(1100px 650px at 100% -12%,rgba(255,122,24,.08),transparent 55%),
+   radial-gradient(900px 550px at -12% 112%,rgba(82,196,255,.055),transparent 55%),
+   var(--bg);
+  color:var(--ink);font-family:var(--disp);-webkit-font-smoothing:antialiased;overflow-x:hidden;font-size:15px}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px)}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px}
+::selection{background:var(--accGlow)}
+
+/* ---------- AUTH ---------- */
+.auth{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(800px 560px at 50% 18%,rgba(255,122,24,.13),transparent 60%),var(--bg);padding:20px}
+.auth-card{max-width:400px;width:100%;background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:1px solid var(--line);border-radius:20px;padding:32px 28px;text-align:center;box-shadow:var(--shadow);
+  animation:rise .5s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.auth-card .logo{font-weight:800;font-size:32px;letter-spacing:-1.2px}
+.auth-card .logo span{color:var(--acc)}
+.auth-card .tagline{color:var(--muted);font-size:13px;margin:8px 0 24px;line-height:1.55}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;color:#1a1a1a;
+  border:none;border-radius:11px;padding:13px;font-family:var(--disp);font-weight:600;font-size:14px;cursor:pointer;
+  transition:transform .15s var(--ease),box-shadow .15s}
+.gbtn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,255,255,.12)}
+.gbtn svg{width:18px;height:18px}
+.auth small{display:block;color:var(--muted);margin-top:18px;font-size:11px;font-family:var(--mono);line-height:1.5}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:4px;margin-bottom:18px}
+.seg button{flex:1;background:none;border:none;color:var(--muted);font-family:var(--disp);font-weight:600;font-size:12px;
+  padding:9px;border-radius:8px;cursor:pointer;transition:.18s var(--ease)}
+.seg button.on{background:var(--acc);color:#1a0d00}
+.demo-list{text-align:left;margin-top:6px}
+.demo-list .du{display:flex;align-items:center;gap:9px;font-size:12px;padding:9px 11px;border:1px solid var(--line);
+  border-radius:9px;margin-top:7px;cursor:pointer;font-family:var(--mono);color:var(--muted);transition:.15s var(--ease)}
+.demo-list .du:hover{border-color:var(--acc);color:var(--ink);transform:translateX(3px)}
+
+/* ---------- SHELL ---------- */
+.app{display:none;position:relative;z-index:1}
+.app.on{display:block;animation:fadein .4s var(--ease)}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:12px 18px;
+  background:rgba(10,13,18,.82);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--line)}
+.topbar .logo{font-weight:800;font-size:19px;letter-spacing:-.6px;white-space:nowrap}
+.topbar .logo span{color:var(--acc)}
+.topbar .ctx{font-family:var(--mono);font-size:11px;color:var(--muted);padding:4px 10px;border:1px solid var(--line);
+  border-radius:20px;white-space:nowrap}
+.topbar .who{margin-left:auto;display:flex;align-items:center;gap:11px}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));
+  display:flex;align-items:center;justify-content:center;font-weight:700;color:#1a0d00;font-size:13px;flex-shrink:0}
+.who .role{font-family:var(--mono);font-size:10px;color:var(--acc2);text-transform:uppercase;letter-spacing:1px;text-align:right}
+.who .nm{font-size:12.5px;font-weight:600;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.logout{background:none;border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:7px 11px;
+  cursor:pointer;font-family:var(--mono);font-size:11px;transition:.15s}
+.logout:hover{border-color:var(--bad);color:var(--bad)}
+
+.layout{display:flex;min-height:calc(100vh - 57px)}
+.side{width:218px;flex-shrink:0;border-right:1px solid var(--line);padding:14px 11px;position:sticky;top:57px;
+  height:calc(100vh - 57px);overflow-y:auto}
+.side button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:none;
+  color:var(--muted);font-family:var(--disp);font-size:13.5px;padding:11px 13px;border-radius:11px;cursor:pointer;
+  margin-bottom:3px;transition:.16s var(--ease);font-weight:600;position:relative}
+.side button .ic{width:20px;text-align:center;font-size:15px}
+.side button:hover{background:var(--panel2);color:var(--ink);transform:translateX(2px)}
+.side button.active{background:linear-gradient(90deg,rgba(255,122,24,.18),transparent);color:var(--ink)}
+.side button.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;
+  background:var(--acc);box-shadow:0 0 12px var(--accGlow)}
+.side .grp{font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.6px;
+  padding:15px 13px 6px;opacity:.65}
+.side .badge-n{margin-left:auto;font-family:var(--mono);font-size:10px;background:var(--urg);color:#fff;
+  border-radius:20px;padding:1px 7px;font-weight:600}
+.main{flex:1;padding:22px;min-width:0;padding-bottom:90px;animation:slidein .3s var(--ease)}
+@keyframes slidein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.botnav{display:none}
+
+.h-row{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.h-row h1{font-size:23px;font-weight:800;letter-spacing:-.6px}
+.h-row .sub{color:var(--muted);font-size:12.5px;font-family:var(--mono)}
+.h-row .spacer{flex:1}
+
+.panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+  border-radius:var(--r);padding:17px;margin-bottom:15px;transition:border-color .2s}
+.panel h2{font-size:13px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--acc2);
+  margin-bottom:13px;display:flex;align-items:center;gap:8px}
+.panel h2 .tag{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted);
+  border:1px solid var(--line);padding:3px 9px;border-radius:20px;text-transform:none;letter-spacing:0;font-weight:400}
+
+.grid{display:grid;gap:15px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:16px;position:relative;
+  overflow:hidden;transition:transform .2s var(--ease),border-color .2s}
+.kpi:hover{transform:translateY(-3px);border-color:var(--line2)}
+.kpi::after{content:"";position:absolute;right:-22px;top:-22px;width:74px;height:74px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,122,24,.16),transparent 70%)}
+.kpi .n{font-size:28px;font-weight:800;line-height:1}
+.kpi .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;margin-top:8px}
+.kpi.ok .n{color:var(--ok)}.kpi.warn .n{color:var(--warn)}.kpi.bad .n{color:var(--bad)}.kpi.info .n{color:var(--info)}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:600;font-family:var(--mono)}
+tbody tr{transition:background .15s}tr:hover td{background:rgba(255,255,255,.014)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid;font-family:var(--mono);white-space:nowrap}
+.p-ok{color:var(--ok);border-color:#1c5a47;background:rgba(52,216,166,.08)}
+.p-low{color:var(--warn);border-color:#5c4012;background:rgba(255,180,61,.08)}
+.p-out{color:var(--bad);border-color:#5c1b1e;background:rgba(255,93,98,.08)}
+.p-ret{color:var(--ret);border-color:#3d2c5c;background:rgba(179,136,255,.08)}
+.p-info{color:var(--info);border-color:#1d4a5c;background:rgba(82,196,255,.08)}
+.p-mut{color:var(--muted);border-color:var(--line)}
+.p-urg{color:#fff;border-color:var(--urg);background:rgba(255,77,94,.22)}
+.p-mod{color:var(--mod);border-color:#5c4012;background:rgba(255,180,61,.1)}
+.p-norm{color:var(--norm);border-color:#1d4a5c;background:rgba(82,196,255,.1)}
+
+.btn{font-family:var(--disp);font-weight:600;font-size:13px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--ink);padding:9px 14px;border-radius:var(--rs);cursor:pointer;transition:.16s var(--ease);white-space:nowrap}
+.btn:hover{border-color:var(--acc);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.primary{background:linear-gradient(135deg,var(--acc),#ff9a48);color:#1a0d00;border:none;font-weight:700;
+  box-shadow:0 4px 14px var(--accGlow)}
+.btn.primary:hover{box-shadow:0 6px 22px var(--accGlow)}
+.btn.sm{padding:6px 11px;font-size:11.5px}
+.btn.ghost{background:transparent}
+.btn.danger{border-color:#5c1b1e;color:var(--bad)}
+.qty{display:inline-flex;align-items:center;gap:7px}
+.qty button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+  cursor:pointer;font-size:16px;transition:.14s var(--ease)}
+.qty button:hover:not(:disabled){border-color:var(--acc);background:var(--panelHi)}
+.qty button:active{transform:scale(.9)}
+.qty .v{min-width:28px;text-align:center;font-family:var(--mono);font-weight:600}
+
+input,select,textarea{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+  padding:10px 12px;border-radius:var(--rs);font-size:13px;width:100%;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accGlow)}
+label{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:0 0 6px;font-family:var(--mono)}
+.field{margin-bottom:13px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.row4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+
+.split{display:flex;gap:3px;height:9px;border-radius:6px;overflow:hidden;background:var(--line)}
+.split i{display:block;height:100%;transition:flex .4s var(--ease)}
+.split .free{background:var(--ok)}.split .comm{background:var(--info)}.split .buf{background:var(--bad)}
+.bar{height:7px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--info),var(--ok));transition:width .4s var(--ease)}
+
+.tabs{display:flex;gap:6px;margin-bottom:15px;flex-wrap:wrap}
+.tabs button{font-family:var(--mono);font-size:11px;padding:7px 13px;border-radius:20px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--muted);cursor:pointer;transition:.15s var(--ease)}
+.tabs button.on{background:var(--acc);color:#1a0d00;border-color:var(--acc);font-weight:600}
+.tabs button:hover:not(.on){border-color:var(--line2);color:var(--ink)}
+
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%) translateY(150px);z-index:300;
+  background:var(--ink);color:#0a0d12;padding:13px 20px;border-radius:12px;font-weight:700;font-size:13px;
+  box-shadow:var(--shadow);transition:transform .35s var(--ease);max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--bad);color:#fff}.toast.ok{background:var(--ok);color:#04221a}
+
+.modal{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.65);backdrop-filter:blur(5px);padding:16px}
+.modal.on{display:flex;animation:fadein .2s var(--ease)}
+.modal-card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line2);
+  border-radius:18px;padding:24px;max-width:600px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow);
+  animation:rise .3s var(--ease)}
+.modal-card h3{font-size:18px;font-weight:800;margin-bottom:4px}
+.modal-card .x{float:right;background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;line-height:1;transition:.15s}
+.modal-card .x:hover{color:var(--bad)}
+
+.muted{color:var(--muted)}.right{text-align:right}.center{text-align:center}.mono{font-family:var(--mono)}
+.chip{display:inline-block;font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted);margin:0 4px 4px 0}
+.flex{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}
+.wrap-gap{display:flex;flex-wrap:wrap;gap:8px}
+hr.sep{border:none;border-top:1px dashed var(--line);margin:15px 0}
+
+/* product thumb */
+.thumb{width:52px;height:52px;border-radius:10px;background:var(--panelHi);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;overflow:hidden;background-size:cover;background-position:center}
+.thumb.lg{width:100%;aspect-ratio:1;border-radius:12px;font-size:54px}
+
+/* matrix toggles */
+.matrix{overflow-x:auto}
+.tg{width:36px;height:21px;border-radius:20px;background:var(--line);position:relative;cursor:pointer;transition:.18s var(--ease);border:none}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#5b6b7a;transition:.18s var(--ease)}
+.tg.on{background:var(--acc)}.tg.on::after{left:17px;background:#1a0d00}
+
+/* CLIENT SHOP — visual cards */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:15px}
+.pcard{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r);
+  overflow:hidden;display:flex;flex-direction:column;transition:transform .2s var(--ease),border-color .2s,box-shadow .2s}
+.pcard:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:var(--shadow)}
+.pcard .ph{aspect-ratio:16/11;background:var(--panelHi);display:flex;align-items:center;justify-content:center;
+  font-size:58px;position:relative;overflow:hidden;background-size:cover;background-position:center}
+.pcard .ph .fmt{position:absolute;top:9px;left:9px;font-family:var(--mono);font-size:10px;background:rgba(10,13,18,.8);
+  padding:3px 8px;border-radius:7px;border:1px solid var(--line2)}
+.pcard .ph .av{position:absolute;bottom:9px;right:9px}
+.pcard .body{padding:13px;display:flex;flex-direction:column;gap:8px;flex:1}
+.pcard .nm{font-weight:600;font-size:14px;line-height:1.25}
+.pcard .meta{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.pcard .price{font-size:20px;font-weight:800;color:var(--acc2)}
+.pcard .price small{font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:400}
+.pcard .add{margin-top:auto}
+
+/* cart */
+.cart-line{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
+.cart-line .thumb{width:40px;height:40px;font-size:20px}
+.cart-line .ci{flex:1;min-width:0}
+.cart-line .ci .n{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-line .ci .s{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+
+/* delivery time meter */
+.eta-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--rs);border:1px solid var(--line);margin-bottom:8px;background:var(--panel2)}
+.eta-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.eta-holg .eta-dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.eta-just .eta-dot{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.eta-risk .eta-dot{background:var(--bad);box-shadow:0 0 10px var(--bad);animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.route-stop{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:var(--rs);
+  margin-bottom:8px;background:var(--panel2);transition:.15s var(--ease)}
+.route-stop:hover{border-color:var(--line2)}
+.route-stop .seq{width:27px;height:27px;border-radius:50%;background:var(--acc);color:#1a0d00;font-weight:800;
+  display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.veh-bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:6px}
+.veh-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--acc2));transition:width .4s var(--ease)}
+.veh-bar.over i{background:linear-gradient(90deg,var(--bad),#ff8a8a)}
+
+.pallet{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--panel2);padding:8px;border-radius:10px;border:1px solid var(--line);aspect-ratio:1}
+.slot{border:1px dashed var(--line2);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:18px;
+  cursor:pointer;transition:.12s var(--ease);flex-direction:column;gap:2px;position:relative}
+.slot:hover{border-color:var(--acc);background:var(--panelHi)}
+.slot.filled{border-style:solid;background:rgba(255,122,24,.08)}
+.slot small{font-size:8px;color:var(--muted);font-family:var(--mono)}
+
+.cam-box{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:4/3}
+.cam-box video{width:100%;height:100%;object-fit:cover}
+.reticle{position:absolute;inset:16%;border:2px solid var(--acc);border-radius:10px;pointer-events:none}
+.reticle::after{content:"";position:absolute;left:0;right:0;height:2px;background:var(--acc);box-shadow:0 0 10px var(--acc);animation:scan 2s linear infinite}
+@keyframes scan{0%{top:0}100%{top:100%}}
+
+.audit-ln{display:flex;gap:10px;font-size:12px;padding:9px 0;border-bottom:1px solid var(--line);font-family:var(--mono)}
+.audit-ln .t{color:var(--muted);white-space:nowrap}.audit-ln .u{color:var(--info)}
+
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty .ic{font-size:46px;opacity:.5;margin-bottom:10px}
+
+@media(max-width:880px){
+  .side{display:none}
+  .main{padding:15px 13px 92px}
+  .row2,.row3,.row4{grid-template-columns:1fr}
+  .botnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:80;background:rgba(10,13,18,.95);
+    backdrop-filter:blur(14px);border-top:1px solid var(--line);justify-content:space-around;padding:6px 4px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .botnav button{flex:1;background:none;border:none;color:var(--muted);font-family:var(--disp);font-size:9px;
+    display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;cursor:pointer;font-weight:600;position:relative;transition:.15s}
+  .botnav button .ic{font-size:19px}
+  .botnav button.active{color:var(--acc)}
+  .botnav button .badge-n{position:absolute;top:2px;right:18%;font-size:8px;background:var(--urg);color:#fff;border-radius:10px;padding:0 4px}
+  .h-row h1{font-size:20px}
+  .shop-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
+}
+
+/* ===== v3 polish ===== */
+.orb{position:absolute;width:420px;height:420px;border-radius:50%;filter:blur(90px);opacity:.35;pointer-events:none;
+  background:conic-gradient(from 0deg,var(--acc),#ff3d6e,var(--info),var(--acc));animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.auth{overflow:hidden}
+.auth .orb{top:-160px;right:-120px}
+.mode-chip{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  padding:5px 12px;border-radius:20px;border:1px solid var(--line2);margin-bottom:18px;letter-spacing:.5px}
+.mode-chip .dot{width:8px;height:8px;border-radius:50%}
+.mode-chip.cloud{color:var(--ok);border-color:#1c5a47}.mode-chip.cloud .dot{background:var(--ok);box-shadow:0 0 9px var(--ok)}
+.mode-chip.local{color:var(--warn);border-color:#5c4012}.mode-chip.local .dot{background:var(--warn)}
+.sync{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--muted);
+  border:1px solid var(--line);padding:4px 10px;border-radius:20px;white-space:nowrap}
+.sync .dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.sync.live .dot{background:var(--ok);box-shadow:0 0 8px var(--ok);animation:pulse 2s infinite}
+.setup-link{margin-top:14px;font-size:12px;color:var(--info);cursor:pointer;text-decoration:underline;font-family:var(--mono)}
+.steps{counter-reset:s;text-align:left;font-size:13px;line-height:1.55}
+.steps>div{position:relative;padding:10px 0 10px 38px;border-bottom:1px dashed var(--line)}
+.steps>div::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:10px;width:26px;height:26px;
+  border-radius:50%;background:var(--acc);color:#1a0d00;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.steps code{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px solid var(--line);padding:2px 6px;border-radius:6px;color:var(--acc2)}
+tbody td,.kpi .n,.price{font-variant-numeric:tabular-nums}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.skel{background:linear-gradient(90deg,var(--panel2),var(--panelHi),var(--panel2));background-size:200% 100%;
+  animation:sk 1.2s infinite;border-radius:8px;height:14px}
+@keyframes sk{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+<div class="auth" id="auth">
+  <div class="orb"></div>
+  <div class="auth-card">
+    <div class="logo">LOGÍ<span>VERA</span></div>
+    <div class="tagline">Plataforma de distribución mayorista<br>Stock · Pedidos · Rutas · Retornables</div>
+    <div class="mode-chip local" id="mode-chip"><span class="dot"></span><span id="mode-txt">COMPROBANDO…</span></div>
+    <div class="seg" id="auth-seg" style="display:none">
+      <button class="on" data-k="emp" onclick="authSeg('emp')">Empleado</button>
+      <button data-k="cli" onclick="authSeg('cli')">Cliente (barra)</button>
+    </div>
+    <button class="gbtn" onclick="googleLogin()">
+      <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.4 29.3 35 24 35c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.3 5.1 29.4 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21 21-9.4 21-21c0-1.4-.1-2.5-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.3 5.1 29.4 3 24 3 16 3 9.1 7.6 6.3 14.7z"/><path fill="#4CAF50" d="M24 45c5.2 0 10-2 13.6-5.2l-6.3-5.3C29.2 36 26.7 37 24 37c-5.3 0-9.7-2.6-11.3-7l-6.5 5C9 41.4 16 45 24 45z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.5l6.3 5.3C41.9 35.9 45 30.5 45 24c0-1.4-.1-2.5-.4-3.5z"/></svg>
+      Entrar con Google
+    </button>
+    <div class="demo-list" id="demo-list"></div>
+    <div class="setup-link" onclick="openSetupGuide()">⚙ Guía: conectar Firebase (10 min)</div>
+    <small id="auth-foot">Acceso por invitación. Súper Admin: carlosreyesrivera12@gmail.com</small>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="logo">LOGÍ<span>VERA</span></div>
+    <div class="ctx" id="ctx">—</div>
+    <div class="sync" id="sync"><span class="dot"></span><span id="sync-txt">local</span></div>
+    <div class="who">
+      <div><div class="role" id="me-role">—</div><div class="nm" id="me-name">—</div></div>
+      <div class="avatar" id="me-av">?</div>
+      <button class="logout" onclick="logout()">Salir</button>
+    </div>
+  </div>
+  <div class="layout">
+    <aside class="side" id="side"></aside>
+    <main class="main" id="main"></main>
+  </div>
+  <nav class="botnav" id="botnav"></nav>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="modal-card" id="modal-card"></div></div>
+
+<script>
+/* ============================================================
+   LOGÍVERA v3 — Firebase Auth (Google) + Firestore tiempo real
+   ------------------------------------------------------------
+   ►►► CONFIGURACIÓN ◄◄◄
+   1) Crea un proyecto en https://console.firebase.google.com
+   2) Activa Authentication → Google
+   3) Crea Firestore Database (modo producción) y pega las reglas
+      del archivo firestore.rules
+   4) Proyecto → Configuración → tus apps → Web → copia el objeto
+      firebaseConfig y PÉGALO AQUÍ ABAJO sustituyendo null:
+   ============================================================ */
+const FIREBASE_CONFIG = null; /* ← PEGA AQUÍ TU firebaseConfig, ej:
+const FIREBASE_CONFIG = {
+  apiKey: "AIza...",
+  authDomain: "logivera.firebaseapp.com",
+  projectId: "logivera",
+  storageBucket: "logivera.appspot.com",
+  messagingSenderId: "123...",
+  appId: "1:123:web:abc..."
+}; */
+const SUPER_EMAIL = 'carlosreyesrivera12@gmail.com';
+
+let MODE='local', db=null, fbAuth=null, unsubs=[], syncLive=false;
+const cloudReady = () => MODE==='cloud' && !!db;
+
+function setModeUI(){
+  const chip=document.getElementById('mode-chip'),txt=document.getElementById('mode-txt');
+  const seg=document.getElementById('auth-seg'),demo=document.getElementById('demo-list');
+  if(cloudReady()){chip.className='mode-chip cloud';txt.textContent='NUBE CONECTADA · TIEMPO REAL';
+    if(seg)seg.style.display='none';if(demo)demo.style.display='none';}
+  else{chip.className='mode-chip local';txt.textContent='MODO DEMO LOCAL · SIN NUBE';
+    if(seg)seg.style.display='flex';if(demo)demo.style.display='block';}
+  const s=document.getElementById('sync');if(s){s.className='sync'+(syncLive?' live':'');
+    document.getElementById('sync-txt').textContent=syncLive?'tiempo real':'local';}
+}
+
+function initFirebase(){
+  if(!FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey||typeof firebase==='undefined'){MODE='local';setModeUI();return;}
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    fbAuth=firebase.auth(); db=firebase.firestore();
+    try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{});}catch(e){}
+    MODE='cloud'; setModeUI();
+    fbAuth.onAuthStateChanged(u=>{ if(u) resolveAccount(u); });
+  }catch(e){console.warn('Firebase init falló, modo local:',e);MODE='local';setModeUI();}
+}
+
+/* ---------- Persistencia por entidad ---------- */
+function clean(o){return JSON.parse(JSON.stringify(o));}
+function upsert(col,id,data){
+  if(cloudReady()){db.collection(col).doc(String(id)).set(clean(data)).catch(e=>toast('Error al guardar: '+e.message,'err'));}
+  else save();
+}
+function removeDoc(col,id){
+  if(cloudReady()){db.collection(col).doc(String(id)).delete().catch(e=>toast('Error: '+e.message,'err'));}
+  else save();
+}
+async function nextSeq(name,localGet){
+  if(!cloudReady())return localGet();
+  const ref=db.collection('meta').doc('counters');
+  return db.runTransaction(async tx=>{
+    const s=await tx.get(ref);
+    const cur=s.exists&&s.data()[name]?s.data()[name]:(name==='order'?2040:name==='route'?30:6);
+    tx.set(ref,{[name]:cur+1},{merge:true});
+    return cur+1;
+  });
+}
+
+/* ---------- Sincronización en tiempo real ---------- */
+const COL_MAP={products:a=>{PRODUCTS=a;},orders:a=>{ORDERS=a.sort((x,y)=>y.id-x.id);},
+  routes:a=>{ROUTES=a.sort((x,y)=>y.id-x.id);},pallets:a=>{PALLETS=a.sort((x,y)=>y.id-x.id);},
+  vehicles:a=>{VEHICLES=a;},users:a=>{USERS=a;},clients:a=>{CLIENTS=a;}};
+function startSync(){
+  if(!cloudReady()||unsubs.length)return;
+  Object.keys(COL_MAP).forEach(col=>{
+    unsubs.push(db.collection(col).onSnapshot(s=>{
+      COL_MAP[col](s.docs.map(d=>d.data()));
+      syncLive=true;setModeUI();
+      if(ME)buildNav(); if(ME||MEcli)render();
+    },e=>console.warn(col,e)));
+  });
+  unsubs.push(db.collection('audit').orderBy('ts','desc').limit(300).onSnapshot(s=>{
+    AUDIT=s.docs.map(d=>d.data()); if(current==='audit')render();
+  },e=>{}));
+}
+function stopSync(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];syncLive=false;}
+
+/* ---------- Auth real ---------- */
+async function resolveAccount(user){
+  const email=(user.email||'').toLowerCase();
+  try{
+    if(email===SUPER_EMAIL){
+      let u={email,name:user.displayName||'Carlos Reyes Rivera',role:'super',perms:null};
+      const d=await db.collection('users').doc(email).get();
+      if(d.exists)u=d.data(); else upsert('users',email,u);
+      startSync(); enterEmp(u); checkSeedOffer(); return;
+    }
+    const ud=await db.collection('users').doc(email).get();
+    if(ud.exists){startSync();enterEmp(ud.data());return;}
+    const cd=await db.collection('clients').doc(email).get();
+    if(cd.exists){startSync();enterCli(cd.data());return;}
+    showPending(email);
+  }catch(e){toast('Error de acceso: '+e.message,'err');}
+}
+function showPending(email){
+  document.getElementById('auth').style.display='none';
+  document.getElementById('app').classList.add('on');
+  document.getElementById('ctx').textContent='Sin acceso';
+  document.getElementById('me-role').textContent='Pendiente';
+  document.getElementById('me-name').textContent=email;
+  document.getElementById('me-av').textContent='⏳';
+  document.getElementById('side').innerHTML='';document.getElementById('botnav').innerHTML='';
+  document.getElementById('main').innerHTML=`<div class="empty"><div class="ic">🔒</div>
+    <h2 style="justify-content:center">Cuenta pendiente de invitación</h2>
+    <p><b>${email}</b> ha iniciado sesión correctamente pero aún no está invitado.</p>
+    <p class="mono" style="font-size:12px;margin-top:10px">Pide a ${SUPER_EMAIL} que te invite como empleado o cliente.<br>Después vuelve a entrar.</p></div>`;
+}
+function enterEmp(u){
+  ME=u;MEcli=null;dbAudit('login_empleado','sesión');
+  enterApp();document.getElementById('ctx').textContent='Operación interna';
+  document.getElementById('me-role').textContent=ROLE_PRESETS[u.role].label;
+  document.getElementById('me-name').textContent=u.name;
+  document.getElementById('me-av').textContent=(u.name||'?').trim()[0].toUpperCase();
+  buildNav();const a=allowedTabs();go(a[0]||'noaccess');setModeUI();
+}
+function enterCli(c){
+  MEcli=c;ME=null;dbAudit('login_cliente',c.name);
+  enterApp();document.getElementById('ctx').textContent='Portal cliente';
+  document.getElementById('me-role').textContent='Cliente';
+  document.getElementById('me-name').textContent=c.name.split('·')[0].trim();
+  document.getElementById('me-av').textContent='🏪';
+  buildClientNav();go('shop');setModeUI();
+}
+
+/* ---------- Seed inicial en nube ---------- */
+function checkSeedOffer(){
+  setTimeout(()=>{
+    if(cloudReady()&&isSuper()&&PRODUCTS.length===0){
+      openModal(`<button class="x" onclick="closeModal()">×</button><h3>Base de datos vacía</h3>
+        <p class="muted" style="margin:10px 0">¿Cargar el catálogo de ejemplo (6 productos, 3 vehículos, 4 clientes demo) para empezar a trabajar ya?</p>
+        <button class="btn primary" style="width:100%" onclick="seedCloud()">Cargar catálogo inicial</button>
+        <button class="btn ghost" style="width:100%;margin-top:8px" onclick="closeModal()">Empezar vacío</button>`);
+    }
+  },2500);
+}
+function seedCloud(){
+  SEED_PRODUCTS.forEach(p=>upsert('products',p.sku,p));
+  SEED_VEHICLES.forEach(v=>upsert('vehicles',v.id,v));
+  SEED_CLIENTS.forEach(c=>upsert('clients',c.email,c));
+  dbAudit('seed','catálogo inicial cargado');closeModal();toast('Catálogo cargado','ok');
+}
+
+/* ---------- Auditoría dual ---------- */
+function dbAudit(action,detail){
+  const e={t:nowStr(),ts:Date.now(),user:(ME?ME.email:(MEcli?MEcli.email:'sistema')),action,detail};
+  if(cloudReady()){db.collection('audit').doc(String(e.ts)+'-'+Math.random().toString(36).slice(2,6)).set(e).catch(()=>{});}
+  else{AUDIT.unshift(e);save();}
+}
+
+/* ---------- Transacciones de stock (anti-sobreventa concurrente) ---------- */
+async function txReserveOrder(order,draftMap){
+  const lines=Object.keys(draftMap).filter(s=>draftMap[s]>0);
+  await db.runTransaction(async tx=>{
+    const refs=lines.map(s=>db.collection('products').doc(s));
+    const snaps=[];for(const r of refs)snaps.push(await tx.get(r));
+    snaps.forEach((s,i)=>{const p=s.data();const q=draftMap[lines[i]];
+      if(!p)throw new Error('Producto no existe');
+      if(q>p.stock-p.committed-p.buffer)throw new Error('Sin stock suficiente: '+p.name);});
+    snaps.forEach((s,i)=>tx.update(refs[i],{committed:s.data().committed+draftMap[lines[i]]}));
+    tx.set(db.collection('orders').doc(String(order.id)),clean(order));
+  });
+}
+async function txDeliver(o){
+  await db.runTransaction(async tx=>{
+    const refs=o.items.map(i=>db.collection('products').doc(i.sku));
+    const snaps=[];for(const r of refs)snaps.push(await tx.get(r));
+    snaps.forEach((s,i)=>{const p=s.data(),q=o.items[i].qty;
+      tx.update(refs[i],{committed:Math.max(0,p.committed-q),stock:Math.max(0,p.stock-q)});});
+    tx.update(db.collection('orders').doc(String(o.id)),{status:'Entregado',delivered:nowStr()});
+  });
+}
+async function txCancel(o){
+  await db.runTransaction(async tx=>{
+    const refs=o.items.map(i=>db.collection('products').doc(i.sku));
+    const snaps=[];for(const r of refs)snaps.push(await tx.get(r));
+    snaps.forEach((s,i)=>{tx.update(refs[i],{committed:Math.max(0,s.data().committed-o.items[i].qty)});});
+    tx.update(db.collection('orders').doc(String(o.id)),{status:'Cancelado',returnsPending:0});
+  });
+}
+async function txStockDelta(sku,delta){
+  await db.runTransaction(async tx=>{
+    const ref=db.collection('products').doc(sku);
+    const s=await tx.get(ref);const p=s.data();
+    if(delta<0&&p.stock+delta<p.committed)throw new Error('Hay stock comprometido');
+    tx.update(ref,{stock:Math.max(0,p.stock+delta)});
+  });
+}
+
+/* ---------- Guía de configuración (visible en login) ---------- */
+function openSetupGuide(){
+  openModal(`<button class="x" onclick="closeModal()">×</button><h3>Conectar Firebase · 10 minutos</h3>
+  <div class="steps" style="margin-top:12px">
+    <div>Entra en <code>console.firebase.google.com</code> con ${SUPER_EMAIL} y crea un proyecto (ej. <code>logivera</code>). No hace falta Analytics.</div>
+    <div><b>Authentication</b> → Comenzar → pestaña <b>Sign-in method</b> → activa <b>Google</b> y guarda.</div>
+    <div><b>Firestore Database</b> → Crear base de datos → modo <b>producción</b> → ubicación <code>eur3</code>.</div>
+    <div>En Firestore → pestaña <b>Reglas</b> → pega el contenido del archivo <code>firestore.rules</code> incluido y publica.</div>
+    <div>⚙ <b>Configuración del proyecto</b> → Tus apps → icono <b>&lt;/&gt;</b> (Web) → registra la app → copia el objeto <code>firebaseConfig</code>.</div>
+    <div>Abre este archivo HTML con un editor y pega el objeto en la constante <code>FIREBASE_CONFIG</code> (línea ~15 del script).</div>
+    <div>Authentication → Settings → <b>Dominios autorizados</b> → añade tu dominio de GitHub Pages (ej. <code>tuusuario.github.io</code>).</div>
+    <div>Sube el archivo al repo, activa GitHub Pages, abre la URL y entra con Google. La primera vez, como Súper Admin, podrás cargar el catálogo inicial e invitar a empleados y clientes desde la pestaña Usuarios.</div>
+  </div>`);
+}
+
+/* ============================================================
+   LOGÍVERA v2 — WMS mayorista (monolito demo)
+   ============================================================ */
+
+/* ---------- GUARDADO ATÓMICO ----------
+   Escribe en una clave temporal, verifica que el JSON re-parsea,
+   y solo entonces promueve a la clave principal + backup. Si algo
+   falla a media escritura, la clave principal previa queda intacta. */
+const DB_KEY='logivera_v2', DB_TMP='logivera_v2__tmp', DB_BAK='logivera_v2__bak';
+function atomicSave(state){
+  try{
+    const json=JSON.stringify(state);
+    JSON.parse(json);                          // verifica integridad antes de tocar nada
+    localStorage.setItem(DB_TMP,json);         // 1) temporal
+    const prev=localStorage.getItem(DB_KEY);
+    if(prev) localStorage.setItem(DB_BAK,prev);// 2) backup del anterior
+    localStorage.setItem(DB_KEY,json);         // 3) promueve
+    localStorage.removeItem(DB_TMP);           // 4) limpia temporal
+    return true;
+  }catch(e){ console.warn('save fail',e); return false; }
+}
+function atomicLoad(){
+  for(const k of [DB_KEY,DB_BAK]){
+    try{const raw=localStorage.getItem(k); if(raw){const d=JSON.parse(raw); if(d&&d.PRODUCTS) return d;}}catch(e){}
+  }
+  return null;
+}
+
+/* ---------- PERMISOS / TABS ---------- */
+const TABS=[
+  {id:'dash',   label:'Dashboard', ic:'📊', grp:'Operación'},
+  {id:'products',label:'Productos', ic:'🏷️', grp:'Operación'},
+  {id:'stock',  label:'Almacén',   ic:'📦', grp:'Operación'},
+  {id:'orders', label:'Pedidos',   ic:'🧾', grp:'Operación'},
+  {id:'returns',label:'Retornables',ic:'♻️', grp:'Operación'},
+  {id:'routes', label:'Rutas',     ic:'🚚', grp:'Logística'},
+  {id:'fleet',  label:'Flota',     ic:'🚐', grp:'Logística'},
+  {id:'pallets',label:'Pallets',   ic:'🧱', grp:'Logística'},
+  {id:'audit',  label:'Auditoría', ic:'🔍', grp:'Control'},
+  {id:'users',  label:'Usuarios',  ic:'👥', grp:'Control'},
+];
+const ROLE_PRESETS={
+  super:{label:'Súper Admin',tabs:'ALL'},
+  admin:{label:'Administrador',tabs:['dash','products','stock','orders','returns','routes','fleet','pallets','audit']},
+  almacen:{label:'Almacén',tabs:['dash','stock','products','returns','pallets']},
+  rutas:{label:'Rutas',tabs:['dash','routes','fleet']},
+  none:{label:'Pendiente',tabs:[]},
+};
+
+/* ---------- USUARIOS (empleados) y CLIENTES ---------- */
+const SEED_USERS=[
+  {email:'carlosreyesrivera12@gmail.com',name:'Carlos Reyes Rivera',role:'super',perms:null},
+  {email:'almacen@logivera.com',name:'Marta · Almacén',role:'almacen',perms:null},
+  {email:'rutas@logivera.com',name:'Dani · Rutas',role:'rutas',perms:null},
+  {email:'nuevo@gmail.com',name:'Empleado Nuevo',role:'none',perms:null},
+];
+const SEED_CLIENTS=[
+  {id:'B07',email:'barra07@cliente.com',name:'Barra 07 · Pull&Bear Stage',zone:'Norte',invited:true},
+  {id:'B22',email:'barra22@cliente.com',name:'Barra 22 · Primavera Stage',zone:'Centro',invited:true},
+  {id:'B31',email:'barra31@cliente.com',name:'Barra 31 · Boiler',zone:'Sur',invited:true},
+  {id:'B05',email:'barra05@cliente.com',name:'Barra 05 · Auditori',zone:'Norte',invited:true},
+];
+let USERS=[];
+let ME=null, MEcli=null, authMode='emp';
+
+/* ---------- PRODUCTOS (editables, con pack/dimensiones/EAN/imagen) ----------
+   packSize  = unidades por pack (ej 12 botellas)
+   packsPerCase = packs por caja
+   contentL  = litros por unidad (para barriles/líquidos), 0 si no aplica
+   dims      = {w,h,l} cm del pack  -> volumen m³ por pack
+   img       = dataURL o null (emoji fallback) */
+const SEED_PRODUCTS=[
+  {sku:'KEG-LAG-50',ean:'8412345000019',name:'Barril Lager',emoji:'🛢️',img:null,price:95,unit:'barril',
+   size:'50 L',packSize:1,packsPerCase:1,contentL:50,dims:{w:40,h:60,l:40},
+   stock:48,committed:10,buffer:8,returnable:false,supplier:'Cervezas Damm',leadDays:2,weight:60},
+  {sku:'KEG-IPA-30',ean:'8412345000026',name:'Barril IPA',emoji:'🛢️',img:null,price:78,unit:'barril',
+   size:'30 L',packSize:1,packsPerCase:1,contentL:30,dims:{w:35,h:50,l:35},
+   stock:22,committed:6,buffer:6,returnable:false,supplier:'Moritz',leadDays:3,weight:38},
+  {sku:'WAT-VID-RET',ean:'8412345000033',name:'Agua Vidrio Retornable',emoji:'🧴',img:null,price:9,unit:'caja',
+   size:'33 cl',packSize:12,packsPerCase:1,contentL:0,dims:{w:30,h:26,l:40},
+   stock:120,committed:35,buffer:20,returnable:true,supplier:'Font Vella',leadDays:1,weight:14},
+  {sku:'SOD-VID-RET',ean:'8412345000040',name:'Refresco Vidrio Retornable',emoji:'🥤',img:null,price:18,unit:'caja',
+   size:'20 cl',packSize:24,packsPerCase:1,contentL:0,dims:{w:32,h:24,l:40},
+   stock:64,committed:18,buffer:15,returnable:true,supplier:'Coca-Cola EP',leadDays:1,weight:20},
+  {sku:'WIN-CAJA-6',ean:'8412345000057',name:'Vino Tinto',emoji:'🍷',img:null,price:42,unit:'caja',
+   size:'75 cl',packSize:6,packsPerCase:1,contentL:0,dims:{w:25,h:32,l:38},
+   stock:30,committed:4,buffer:6,returnable:false,supplier:'Bodega Local',leadDays:5,weight:9},
+  {sku:'ICE-SACO-5',ean:'8412345000064',name:'Hielo en saco',emoji:'🧊',img:null,price:3.5,unit:'saco',
+   size:'5 kg',packSize:1,packsPerCase:1,contentL:0,dims:{w:30,h:12,l:45},
+   stock:200,committed:60,buffer:40,returnable:false,supplier:'IceFresh',leadDays:1,weight:5},
+];
+const dimVolM3 = d => d? (d.w*d.h*d.l)/1e6 : 0.03;   // cm³ -> m³
+const available = p => Math.max(0,p.stock-p.committed-p.buffer);
+const stockState = p => { if(p.stock-p.committed<=0)return 'out'; if(available(p)<=0)return 'low'; if(available(p)<p.buffer)return 'low'; return 'ok'; };
+const P = sku => PRODUCTS.find(x=>x.sku===sku);
+const Pean = code => PRODUCTS.find(x=>x.ean===code||x.sku===code);
+
+/* ---------- VEHÍCULOS / PEDIDOS / RUTAS / PALLETS / AUDIT ---------- */
+const SEED_VEHICLES=[
+  {id:'V1',name:'Furgón Iveco',type:'Furgón',emoji:'🚐',maxWeight:1200,maxVol:8,driver:'Dani',cooled:false},
+  {id:'V2',name:'Camión frío',type:'Camión refrigerado',emoji:'🚛',maxWeight:3500,maxVol:22,driver:'Luis',cooled:true},
+  {id:'V3',name:'Carro eléctrico',type:'Carro interno',emoji:'🛺',maxWeight:300,maxVol:2.5,driver:'Sara',cooled:false},
+];
+let PRODUCTS=[],VEHICLES=[],CLIENTS=[];
+let ORDERS=[], ROUTES=[], PALLETS=[], AUDIT=[];
+let orderSeq=2041, routeSeq=31, palletSeq=7;
+
+const fmt = n => '€'+(+n).toFixed(2);
+const nowStr = () => new Date().toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function save(){ atomicSave({PRODUCTS,ORDERS,ROUTES,PALLETS,AUDIT,USERS,CLIENTS,VEHICLES,orderSeq,routeSeq,palletSeq}); }
+function dbAudit(action,detail){ AUDIT.unshift({t:nowStr(),user:(ME?ME.email:(MEcli?MEcli.email:'sistema')),action,detail}); save(); }
+
+/* ---------- PRIORIDAD + ETA (tiempos de entrega por anticipación) ----------
+   Modelo: cada pedido tiene createdAt y wantedAt (cuándo lo quiere el cliente).
+   leadOps = horas operativas necesarias (preparar+cargar+ruta) según nº líneas.
+   anticip = horas entre creación y entrega deseada.
+   - holgado: anticip >= leadOps*1.5
+   - justo:   leadOps <= anticip < leadOps*1.5
+   - riesgo:  anticip < leadOps  (no llega salvo express)            */
+const PRIO={urgente:{label:'Urgente',cls:'p-urg',rank:0},moderado:{label:'Moderado',cls:'p-mod',rank:1},normal:{label:'Normal',cls:'p-norm',rank:2}};
+function leadOpsHours(o){ return 2 + o.items.length*0.4; }       // demo
+function etaClass(o){
+  if(!o.wantedAt) return {k:'holg',label:'Sin ventana',cls:'eta-holg',txt:'Sin hora fijada'};
+  const anticip=(new Date(o.wantedAt)-new Date(o.createdAt))/36e5;
+  const lead=leadOpsHours(o);
+  if(anticip>=lead*1.5) return {k:'holg',label:'Holgado',cls:'eta-holg',txt:`${anticip.toFixed(1)}h de margen sobre ${lead.toFixed(1)}h operativas`};
+  if(anticip>=lead)     return {k:'just',label:'Justo',cls:'eta-just',txt:`${anticip.toFixed(1)}h vs ${lead.toFixed(1)}h necesarias — priorizar`};
+  return {k:'risk',label:'En riesgo',cls:'eta-risk',txt:`Solo ${anticip.toFixed(1)}h y se necesitan ${lead.toFixed(1)}h — no llega salvo express`};
+}
+function orderSort(a,b){
+  const pr=PRIO[a.priority].rank-PRIO[b.priority].rank; if(pr)return pr;
+  const ea={holg:2,just:1,risk:0,}[etaClass(a).k], eb={holg:2,just:1,risk:0}[etaClass(b).k];
+  return ea-eb;
+}
+
+/* ============================================================
+   AUTH (mock invitación)
+   ============================================================ */
+function authSeg(k){ authMode=k; document.querySelectorAll('#auth-seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===k)); renderDemoList(); }
+function renderDemoList(){
+  const el=document.getElementById('demo-list');
+  if(authMode==='emp'){
+    el.innerHTML=`<div class="muted mono" style="font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:2px">Empleados · demo</div>`+
+      USERS.map(u=>`<div class="du" onclick="loginEmp('${u.email}')">${u.role==='super'?'👑':u.role==='none'?'🆕':'🧑‍💼'} ${u.email} · ${ROLE_PRESETS[u.role].label}</div>`).join('');
+  }else{
+    el.innerHTML=`<div class="muted mono" style="font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:2px">Clientes invitados · demo</div>`+
+      CLIENTS.map(c=>`<div class="du" onclick="loginCli('${c.email}')">🏪 ${c.email} · ${c.name.split('·')[0].trim()}</div>`).join('');
+  }
+}
+function googleLogin(){
+  if(cloudReady()){
+    fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+      .catch(e=>toast('Login cancelado o bloqueado: '+e.code,'err'));
+    return;
+  }
+  authMode==='emp'?loginEmp(SUPER_EMAIL):loginCli(CLIENTS[0].email);
+}
+function loginEmp(email){
+  let u=USERS.find(x=>x.email===email);
+  if(!u){u={email,name:email.split('@')[0],role:'none',perms:null};USERS.push(u);}
+  ME=u;MEcli=null;dbAudit('login_empleado','sesión');
+  enterApp(); document.getElementById('ctx').textContent='Operación interna';
+  document.getElementById('me-role').textContent=ROLE_PRESETS[u.role].label;
+  document.getElementById('me-name').textContent=u.name;
+  document.getElementById('me-av').textContent=(u.name||'?').trim()[0].toUpperCase();
+  buildNav(); const a=allowedTabs(); go(a[0]||'noaccess');
+}
+function loginCli(email){
+  const c=CLIENTS.find(x=>x.email===email);
+  if(!c){toast('Cliente no invitado','err');return;}
+  MEcli=c;ME=null;dbAudit('login_cliente',c.name);
+  enterApp(); document.getElementById('ctx').textContent='Portal cliente';
+  document.getElementById('me-role').textContent='Cliente';
+  document.getElementById('me-name').textContent=c.name.split('·')[0].trim();
+  document.getElementById('me-av').textContent='🏪';
+  buildClientNav(); go('shop');
+}
+function enterApp(){document.getElementById('auth').style.display='none';document.getElementById('app').classList.add('on');}
+function logout(){dbAudit('logout','sesión cerrada');ME=null;MEcli=null;
+  if(cloudReady()){stopSync();fbAuth.signOut().catch(()=>{});}
+  document.getElementById('app').classList.remove('on');document.getElementById('auth').style.display='flex';renderDemoList();setModeUI();}
+
+function userTabs(u){ if(u.perms)return u.perms; const p=ROLE_PRESETS[u.role]; return p.tabs==='ALL'?TABS.map(t=>t.id):p.tabs.slice(); }
+function allowedTabs(){ return ME?userTabs(ME):[]; }
+function can(tab){ return allowedTabs().includes(tab); }
+const isSuper = () => ME&&ME.role==='super';
+
+/* ---------- NAV ---------- */
+let current='dash';
+function urgentCount(){ return ORDERS.filter(o=>o.status!=='Entregado'&&o.status!=='Cancelado'&&(o.priority==='urgente'||etaClass(o).k==='risk')).length; }
+function buildNav(){
+  const allowed=allowedTabs(), side=document.getElementById('side'); side.innerHTML='';
+  let last=''; const uc=urgentCount();
+  TABS.forEach(t=>{ if(!allowed.includes(t.id))return;
+    if(t.grp!==last){const g=document.createElement('div');g.className='grp';g.textContent=t.grp;side.appendChild(g);last=t.grp;}
+    const b=document.createElement('button');b.dataset.tab=t.id;
+    b.innerHTML=`<span class="ic">${t.ic}</span>${t.label}${t.id==='orders'&&uc?`<span class="badge-n">${uc}</span>`:''}`;
+    b.onclick=()=>go(t.id);side.appendChild(b);});
+  const bn=document.getElementById('botnav');bn.innerHTML='';
+  TABS.filter(t=>allowed.includes(t.id)).slice(0,5).forEach(t=>{
+    const b=document.createElement('button');b.dataset.tab=t.id;
+    b.innerHTML=`<span class="ic">${t.ic}</span>${t.label}${t.id==='orders'&&uc?`<span class="badge-n">${uc}</span>`:''}`;
+    b.onclick=()=>go(t.id);bn.appendChild(b);});
+}
+function buildClientNav(){
+  const items=[{id:'shop',label:'Pedir',ic:'🛒'},{id:'myorders',label:'Mis pedidos',ic:'🧾'}];
+  const side=document.getElementById('side');side.innerHTML='<div class="grp">Cliente</div>';
+  const bn=document.getElementById('botnav');bn.innerHTML='';
+  items.forEach(t=>{
+    const b=document.createElement('button');b.dataset.tab=t.id;b.innerHTML=`<span class="ic">${t.ic}</span>${t.label}`;b.onclick=()=>go(t.id);side.appendChild(b);
+    const b2=b.cloneNode(true);b2.onclick=()=>go(t.id);bn.appendChild(b2);
+  });
+}
+function go(tab){
+  if(MEcli){ if(!['shop','myorders'].includes(tab))tab='shop'; }
+  else if(['shop','myorders'].includes(tab)){tab=allowedTabs()[0]||'noaccess';}
+  else if(tab!=='noaccess'&&!can(tab)){toast('Sin permiso para esa sección','err');return;}
+  current=tab;
+  document.querySelectorAll('.side button,.botnav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  render();
+}
+
+/* ---------- TOAST / MODAL ---------- */
+let toastT;
+function toast(msg,kind){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show '+(kind||'');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.className='toast',2400);}
+function openModal(html){document.getElementById('modal-card').innerHTML=html;document.getElementById('modal').classList.add('on');}
+function closeModal(){document.getElementById('modal').classList.remove('on');stopCam();}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+
+/* ============================================================ RENDER ROUTER */
+function render(){
+  const m=document.getElementById('main');
+  const map={dash:viewDash,products:viewProducts,stock:viewStock,orders:viewOrders,returns:viewReturns,
+    routes:viewRoutes,fleet:viewFleet,pallets:viewPallets,audit:viewAudit,users:viewUsers,
+    shop:viewShop,myorders:viewMyOrders,noaccess:viewNoAccess};
+  m.innerHTML=(map[current]||viewDash)();
+  if(current==='shop')renderCartSidebar();
+}
+function viewNoAccess(){return `<div class="empty"><div class="ic">🔒</div><h2 style="justify-content:center">Cuenta pendiente</h2>
+  <p>Tu cuenta <b>${ME.email}</b> está registrada pero sin permisos asignados.</p>
+  <p class="mono" style="font-size:12px;margin-top:8px">Avisa a carlosreyesrivera12@gmail.com</p></div>`;}
+
+/* thumb helper */
+function thumb(p,cls){return p.img?`<div class="thumb ${cls||''}" style="background-image:url('${p.img}')"></div>`:`<div class="thumb ${cls||''}">${p.emoji}</div>`;}
+function fmtPack(p){const parts=[];if(p.packSize>1)parts.push(`${p.packSize} u/pack`);if(p.packsPerCase>1)parts.push(`${p.packsPerCase} pack/caja`);if(p.contentL)parts.push(`${p.contentL} L`);return parts.join(' · ')||p.size;}
+
+/* ---------------- DASHBOARD ---------------- */
+function viewDash(){
+  const lowOut=PRODUCTS.filter(p=>stockState(p)!=='ok').length;
+  const open=ORDERS.filter(o=>o.status!=='Entregado'&&o.status!=='Cancelado').length;
+  const urg=urgentCount();
+  const pendRet=ORDERS.reduce((s,o)=>s+(o.returnsPending||0),0);
+  const rev=ORDERS.filter(o=>o.status==='Entregado').reduce((s,o)=>s+o.total,0);
+  const kpis=`<div class="grid kpis">
+    <div class="kpi info"><div class="n">${PRODUCTS.length}</div><div class="l">Referencias</div></div>
+    <div class="kpi ${lowOut?'warn':'ok'}"><div class="n">${lowOut}</div><div class="l">Reposición</div></div>
+    <div class="kpi ok"><div class="n">${open}</div><div class="l">Pedidos abiertos</div></div>
+    <div class="kpi ${urg?'bad':'ok'}"><div class="n">${urg}</div><div class="l">Urgentes / en riesgo</div></div>
+    <div class="kpi ${pendRet?'warn':'ok'}"><div class="n">${pendRet}</div><div class="l">Retornables pdtes</div></div>
+    <div class="kpi ok"><div class="n">${fmt(rev)}</div><div class="l">Facturado</div></div></div>`;
+  const viz=PRODUCTS.map(p=>{const f=available(p),c=p.committed,b=p.buffer;
+    return `<div style="margin-bottom:11px"><div class="flex between" style="font-size:12px;margin-bottom:5px">
+      <span>${p.emoji} ${p.name}</span><span class="muted mono">${f} libre · ${c} comp · ${b} buffer</span></div>
+      <div class="split"><i class="free" style="flex:${f}"></i><i class="comm" style="flex:${c}"></i><i class="buf" style="flex:${b}"></i></div></div>`;}).join('');
+  const urgent=[...ORDERS].filter(o=>o.status!=='Entregado'&&o.status!=='Cancelado').sort(orderSort).slice(0,5).map(o=>{
+    const e=etaClass(o);return `<div class="eta-row ${e.cls}"><span class="eta-dot"></span>
+      <div style="flex:1"><b>${o.clientName.split('·')[0].trim()}</b> <span class="pill ${PRIO[o.priority].cls}">${PRIO[o.priority].label}</span>
+      <br><span class="muted mono" style="font-size:10.5px">${e.label} · ${e.txt}</span></div>
+      <span class="mono muted" style="font-size:11px">#${o.id}</span></div>`;}).join('')||'<p class="muted">Sin pedidos abiertos.</p>';
+  return `<div class="h-row"><h1>Dashboard</h1><span class="sub">· ${nowStr()}</span></div>${kpis}
+    <div class="grid" style="grid-template-columns:1.2fr 1fr">
+      <div class="panel"><h2>Ocupación de stock <span class="tag">disp = stock − comprometido − buffer</span></h2>${viz}</div>
+      <div class="panel"><h2>Cola priorizada <span class="tag">prioridad + tiempo</span></h2>${urgent}</div>
+    </div>`;
+}
+
+/* ---------------- PRODUCTOS (editor completo) ---------------- */
+function viewProducts(){
+  const rows=PRODUCTS.map(p=>`<tr>
+    <td>${thumb(p)}</td>
+    <td><b>${p.name}</b> ${p.returnable?'<span class="pill p-ret">♻</span>':''}
+      <br><span class="muted mono" style="font-size:10px">${p.sku} · EAN ${p.ean}</span></td>
+    <td>${p.size}<br><span class="muted mono" style="font-size:10px">${fmtPack(p)}</span></td>
+    <td class="mono" style="font-size:11px">${p.dims.w}×${p.dims.h}×${p.dims.l}<br><span class="muted">${dimVolM3(p.dims).toFixed(3)} m³</span></td>
+    <td>${fmt(p.price)}</td>
+    <td class="right"><button class="btn sm" onclick="editProduct('${p.sku}')">✎ Editar</button></td>
+  </tr>`).join('');
+  return `<div class="h-row"><h1>Productos</h1><span class="sub">edita nombre, precio, tamaño, pack, EAN, imagen y dimensiones</span>
+    <div class="spacer"></div><button class="btn primary" onclick="editProduct(null)">+ Nuevo producto</button></div>
+    <div class="panel"><h2>Catálogo <span class="tag">${PRODUCTS.length} refs</span></h2>
+    <div style="overflow-x:auto"><table><thead><tr><th></th><th>Producto</th><th>Tamaño / Pack</th><th>Dim. pack (cm)</th><th>Precio</th><th></th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>`;
+}
+let editImg=null, editSku=null, editScratch=null;
+function snapshotEditor(){
+  const g=id=>{const el=document.getElementById(id);return el?el.value:undefined;};
+  if(document.getElementById('ep-name')==null) return;
+  editScratch={name:g('ep-name'),sku:g('ep-sku'),ean:g('ep-ean'),price:g('ep-price'),size:g('ep-size'),
+    unit:g('ep-unit'),packSize:g('ep-packsize'),packsPerCase:g('ep-ppc'),contentL:g('ep-cl'),
+    w:g('ep-w'),h:g('ep-h'),l:g('ep-l'),stock:g('ep-stock'),buffer:g('ep-buf'),
+    ret:g('ep-ret'),sup:g('ep-sup'),lead:g('ep-lead')};
+}
+function editProduct(sku){
+  editSku=sku;
+  const p=sku?P(sku):null;
+  const s=editScratch; editScratch=null;
+  if(editImg===null && !s) editImg=p?p.img:null;
+  const g=(v,d)=>{ if(s){const m={name:'name',ean:'ean',price:'price',size:'size',unit:'unit',packSize:'packSize',packsPerCase:'packsPerCase',contentL:'contentL',supplier:'sup',leadDays:'lead',stock:'stock',buffer:'buffer'};
+      const sk={name:s.name,ean:s.ean,price:s.price,size:s.size,unit:s.unit,packSize:s.packSize,packsPerCase:s.packsPerCase,contentL:s.contentL,supplier:s.sup,leadDays:s.lead,stock:s.stock,buffer:s.buffer};
+      if(v in sk && sk[v]!==undefined && sk[v]!=='') return sk[v]; }
+    return p?p[v]:d; };
+  openModal(`<button class="x" onclick="closeModal()">×</button>
+    <h3>${p?'Editar producto':'Nuevo producto'}</h3>
+    <div class="flex" style="gap:14px;align-items:flex-start;margin:12px 0;flex-wrap:wrap">
+      <div style="width:120px">
+        <div id="ep-thumb" class="thumb lg" style="${editImg?`background-image:url('${editImg}')`:''}">${editImg?'':(p?p.emoji:'📦')}</div>
+        <button class="btn sm ghost" style="width:100%;margin-top:6px" onclick="openCamFor('product')">📷 Imagen</button>
+      </div>
+      <div style="flex:1;min-width:200px">
+        <div class="field"><label>Nombre</label><input id="ep-name" value="${g('name','')}"></div>
+        <div class="row2"><div class="field"><label>SKU</label><input id="ep-sku" value="${g('sku','')}" ${p?'disabled':''}></div>
+          <div class="field"><label>EAN (código barras)</label><input id="ep-ean" value="${g('ean','')}"></div></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field"><label>Precio €</label><input id="ep-price" type="number" step="0.01" value="${g('price',0)}"></div>
+      <div class="field"><label>Tamaño / contenido</label><input id="ep-size" value="${g('size','')}" placeholder="33 cl / 50 L"></div>
+      <div class="field"><label>Unidad base</label><input id="ep-unit" value="${g('unit','caja')}"></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label>Uds por pack</label><input id="ep-packsize" type="number" value="${g('packSize',1)}"></div>
+      <div class="field"><label>Packs por caja</label><input id="ep-ppc" type="number" value="${g('packsPerCase',1)}"></div>
+      <div class="field"><label>Litros / unidad</label><input id="ep-cl" type="number" step="0.1" value="${g('contentL',0)}"></div>
+    </div>
+    <label>Dimensiones del pack (cm)</label>
+    <div class="row3">
+      <div class="field"><input id="ep-w" type="number" placeholder="Ancho" value="${s?(s.w||''):(p?p.dims.w:'')}"></div>
+      <div class="field"><input id="ep-h" type="number" placeholder="Alto" value="${s?(s.h||''):(p?p.dims.h:'')}"></div>
+      <div class="field"><input id="ep-l" type="number" placeholder="Largo" value="${s?(s.l||''):(p?p.dims.l:'')}"></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label>Stock inicial</label><input id="ep-stock" type="number" value="${g('stock',0)}" ${p?'disabled':''}></div>
+      <div class="field"><label>Buffer seguridad</label><input id="ep-buf" type="number" value="${g('buffer',5)}"></div>
+      <div class="field"><label>Retornable</label><select id="ep-ret"><option value="false" ${((s?s.ret:'')==='false')||(!s&&p&&!p.returnable)?'selected':''}>No</option><option value="true" ${((s?s.ret:'')==='true')||(!s&&p&&p.returnable)?'selected':''}>Sí</option></select></div>
+    </div>
+    <div class="row2"><div class="field"><label>Proveedor</label><input id="ep-sup" value="${g('supplier','')}"></div>
+      <div class="field"><label>Lead time (días)</label><input id="ep-lead" type="number" value="${g('leadDays',2)}"></div></div>
+    <button class="btn primary" style="width:100%" onclick="saveProduct(${p?`'${sku}'`:'null'})">${p?'Guardar cambios':'Crear producto'}</button>`);
+}
+function saveProduct(sku){
+  const g=id=>document.getElementById(id).value;
+  const dims={w:+g('ep-w')||30,h:+g('ep-h')||30,l:+g('ep-l')||30};
+  const data={name:g('ep-name')||'Sin nombre',ean:g('ep-ean'),price:+g('ep-price')||0,size:g('ep-size'),
+    unit:g('ep-unit'),packSize:+g('ep-packsize')||1,packsPerCase:+g('ep-ppc')||1,contentL:+g('ep-cl')||0,
+    dims,buffer:+g('ep-buf')||0,returnable:g('ep-ret')==='true',supplier:g('ep-sup'),leadDays:+g('ep-lead')||2,img:editImg};
+  if(sku){const p=P(sku);Object.assign(p,data);upsert('products',sku,p);dbAudit('producto_editado',p.name);toast('Producto actualizado','ok');}
+  else{const np=Object.assign({sku:g('ep-sku')||'SKU-'+Date.now(),emoji:'📦',stock:+g('ep-stock')||0,committed:0,weight:10},data);
+    PRODUCTS.push(np);upsert('products',np.sku,np);dbAudit('producto_creado',data.name);toast('Producto creado','ok');}
+  editImg=null;editSku=null;editScratch=null;closeModal();render();
+}
+
+/* ---------------- ALMACÉN (anotar por clic o EAN, con unidad de medida) ---------------- */
+function viewStock(){
+  const rows=PRODUCTS.map(p=>{const a=available(p),st=stockState(p);const pct=Math.min(100,Math.round(p.committed/(p.stock||1)*100));
+    return `<tr onclick="annotate('${p.sku}')" style="cursor:pointer">
+      <td>${thumb(p)}</td>
+      <td><b>${p.name}</b><br><span class="muted mono" style="font-size:10px">${p.sku} · EAN ${p.ean}</span></td>
+      <td><div class="flex" style="gap:6px;font-size:12px"><b>${p.stock}</b><span class="muted">físico</span></div>
+        <div class="bar" style="margin-top:4px"><i style="width:${pct}%"></i></div>
+        <span class="muted mono" style="font-size:10px">${p.committed} comp · ${p.buffer} buf</span></td>
+      <td><span class="pill p-${st}">${st==='out'?'agotado':a+' disp'}</span></td>
+      <td class="right" onclick="event.stopPropagation()"><span class="qty">
+        <button onclick="adj('${p.sku}',-1)">−</button><span class="v">${p.stock}</span><button onclick="adj('${p.sku}',1)">+</button></span></td>
+    </tr>`;}).join('');
+  return `<div class="h-row"><h1>Almacén</h1><span class="sub">toca un producto o escanea el EAN para anotar lo entregado</span>
+    <div class="spacer"></div><button class="btn ghost sm" onclick="openMove('in')">+ Entrada</button>
+    <button class="btn ghost sm" onclick="openMove('out')">− Salida</button>
+    <button class="btn primary sm" onclick="openScanner()">⊞ Escanear EAN</button></div>
+    <div class="panel"><h2>Inventario <span class="tag">${PRODUCTS.length} refs · clic = anotar</span></h2>
+    <div style="overflow-x:auto"><table><thead><tr><th></th><th>Producto</th><th>Stock físico</th><th>Disponible</th><th class="right">Ajuste</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+    <p class="muted mono" style="font-size:11px;margin-top:10px">⚠ El disponible descuenta comprometido y buffer. Nunca se vende bajo el buffer.</p></div>`;
+}
+function adj(sku,d){const p=P(sku);if(d<0&&p.stock<=p.committed){toast('Hay stock comprometido','err');return;}
+  if(cloudReady()){txStockDelta(sku,d).then(()=>dbAudit(d>0?'ajuste_entrada':'ajuste_salida',`${d>0?'+':''}${d} ${p.name}`)).catch(e=>toast(e.message,'err'));return;}
+  p.stock=Math.max(0,p.stock+d);dbAudit(d>0?'ajuste_entrada':'ajuste_salida',`${d>0?'+':''}${d} ${p.name}`);upsert('products',sku,p);render();}
+/* anotar cantidad entregada eligiendo unidad de medida */
+function annotate(sku){const p=P(sku);
+  openModal(`<button class="x" onclick="closeModal()">×</button><h3>Anotar entrega · ${p.name}</h3>
+    <p class="muted mono" style="font-size:11px">EAN ${p.ean} · ${fmtPack(p)}</p>
+    <div class="row2" style="margin-top:12px">
+      <div class="field"><label>Cantidad</label><input id="an-q" type="number" value="1" min="1" autofocus></div>
+      <div class="field"><label>Unidad de medida</label><select id="an-u">
+        <option value="unidad">Unidad</option><option value="pack">Pack (${p.packSize} u)</option>
+        <option value="caja" selected>Caja (${p.packSize*p.packsPerCase} u)</option>
+        ${p.contentL?`<option value="litro">Litros</option>`:''}</select></div></div>
+    <div class="field"><label>Movimiento</label><select id="an-dir"><option value="in">Entrada (+)</option><option value="out">Salida / entregado (−)</option></select></div>
+    <button class="btn primary" style="width:100%" onclick="doAnnotate('${sku}')">Registrar</button>`);
+}
+function unitsToBase(p,q,u){return u==='unidad'?q:u==='pack'?q*p.packSize:u==='caja'?q*p.packSize*p.packsPerCase:u==='litro'?(p.contentL?Math.round(q/p.contentL):q):q;}
+function doAnnotate(sku){const p=P(sku);const q=+document.getElementById('an-q').value||0;const u=document.getElementById('an-u').value;const dir=document.getElementById('an-dir').value;
+  const base=unitsToBase(p,q,u);if(base<=0){toast('Cantidad inválida','err');return;}
+  if(dir==='out'&&p.stock-p.committed<base){toast('Stock insuficiente','err');return;}
+  const delta=dir==='in'?base:-base;
+  if(cloudReady()){txStockDelta(sku,delta).then(()=>{dbAudit('anotacion_almacen',`${dir==='in'?'+':'−'}${q} ${u} (${base} u) ${p.name}`);
+      closeModal();toast(`${dir==='in'?'Entrada':'Salida'}: ${q} ${u} = ${base} u`,'ok');}).catch(e=>toast(e.message,'err'));return;}
+  p.stock+=delta;dbAudit('anotacion_almacen',`${dir==='in'?'+':'−'}${q} ${u} (${base} u) ${p.name}`);upsert('products',sku,p);
+  closeModal();toast(`${dir==='in'?'Entrada':'Salida'}: ${q} ${u} = ${base} u`,'ok');render();}
+function openMove(type){const opts=PRODUCTS.map(p=>`<option value="${p.sku}">${p.name} (físico ${p.stock})</option>`).join('');
+  openModal(`<button class="x" onclick="closeModal()">×</button><h3>${type==='in'?'Entrada de mercancía':'Salida / merma'}</h3>
+    <div class="field" style="margin-top:12px"><label>Producto</label><select id="mv-sku">${opts}</select></div>
+    <div class="row2"><div class="field"><label>Cantidad (uds base)</label><input id="mv-q" type="number" value="${type==='in'?24:1}"></div>
+    <div class="field"><label>Motivo</label><input id="mv-r" value="${type==='in'?'Recepción proveedor':'Merma'}"></div></div>
+    <button class="btn primary" onclick="doMove('${type}')">Registrar</button>`);}
+function doMove(type){const sku=document.getElementById('mv-sku').value,q=Math.max(1,+document.getElementById('mv-q').value||1),r=document.getElementById('mv-r').value,p=P(sku);
+  if(type==='out'&&p.stock-p.committed<q){toast('Stock insuficiente','err');return;}
+  const dl=type==='in'?q:-q;
+  if(cloudReady()){txStockDelta(sku,dl).then(()=>{dbAudit(type==='in'?'entrada':'salida',`${q}× ${p.name} — ${r}`);closeModal();toast('Registrado','ok');}).catch(e=>toast(e.message,'err'));return;}
+  p.stock+=dl;dbAudit(type==='in'?'entrada':'salida',`${q}× ${p.name} — ${r}`);upsert('products',sku,p);closeModal();toast('Registrado','ok');render();}
+
+/* ---------- SCANNER EAN ---------- */
+let camStream=null,detector=null,scanRAF=null,lastCode=null,lastT=0,scanTarget='warehouse';
+async function openScanner(){
+  scanTarget='warehouse';
+  openModal(`<button class="x" onclick="closeModal()">×</button><h3>Escanear EAN</h3>
+    <div class="cam-box" id="cb"><video id="cam" autoplay playsinline muted></video><div class="reticle"></div></div>
+    <div class="row2" style="margin-top:10px"><div class="field"><label>Movimiento</label>
+      <select id="sc-dir"><option value="in">Entrada (+1)</option><option value="out">Salida (−1)</option></select></div>
+      <div class="field"><label>EAN manual</label><input id="sc-man" placeholder="8412..." onkeydown="if(event.key==='Enter')feedCode(this.value)"></div></div>
+    <div id="sc-log" class="mono" style="font-size:12px;max-height:140px;overflow:auto"></div>
+    <p class="muted mono" style="font-size:11px;margin-top:6px">Apunta al código. Sin soporte nativo → usa EAN manual.</p>`);
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    document.getElementById('cam').srcObject=camStream;
+    if('BarcodeDetector' in window){detector=new BarcodeDetector({formats:['ean_13','ean_8','code_128','qr_code']});scanLoop();}
+  }catch(e){const cb=document.getElementById('cb');if(cb)cb.innerHTML='<div class="center muted" style="padding:30px">Cámara no disponible — usa EAN manual</div>';}
+}
+async function scanLoop(){if(!detector||!camStream)return;
+  try{const cs=await detector.detect(document.getElementById('cam'));if(cs.length){const c=cs[0].rawValue,n=Date.now();
+    if(c!==lastCode||n-lastT>1500){lastCode=c;lastT=n;feedCode(c);}}}catch(e){}
+  scanRAF=requestAnimationFrame(scanLoop);}
+function feedCode(code){code=(code||'').trim();if(!code)return;const p=Pean(code);const log=document.getElementById('sc-log');
+  if(!p){if(log)log.innerHTML=`<div style="color:var(--bad)">✗ ${code} no reconocido</div>`+log.innerHTML;toast('EAN no reconocido','err');return;}
+  const dir=document.getElementById('sc-dir').value;
+  if(dir==='out'&&p.stock-p.committed<1){toast('Sin stock','err');return;}
+  if(cloudReady()){txStockDelta(p.sku,dir==='in'?1:-1).then(()=>dbAudit('escaneo_'+dir,`${p.name} (EAN ${code})`)).catch(e=>toast(e.message,'err'));}
+  else{p.stock+=dir==='in'?1:-1;dbAudit('escaneo_'+dir,`${p.name} (EAN ${code})`);upsert('products',p.sku,p);}
+  if(log)log.innerHTML=`<div style="color:var(--ok)">✓ ${p.emoji} ${p.name} ${dir==='in'?'+1':'−1'} → ${p.stock}</div>`+log.innerHTML;
+  const man=document.getElementById('sc-man');if(man)man.value='';toast(`${p.name} ${dir==='in'?'+1':'−1'}`,'ok');}
+
+/* ---------- CÁMARA imagen ---------- */
+async function openCamFor(what){
+  if(what==='product') snapshotEditor();
+  openModal(`<button class="x" onclick="closeBackTo('${what}')">×</button><h3>Captura de imagen</h3>
+    <div class="cam-box" id="cb"><video id="cam" autoplay playsinline muted></video></div>
+    <div class="wrap-gap" style="margin-top:10px"><button class="btn primary" onclick="snap('${what}')">📸 Capturar</button>
+    <label class="btn ghost" style="cursor:pointer">📁 Subir<input type="file" accept="image/*" style="display:none" onchange="upload(event,'${what}')"></label>
+    <button class="btn ghost" onclick="closeBackTo('${what}')">Volver</button></div>`);
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});document.getElementById('cam').srcObject=camStream;}
+  catch(e){const cb=document.getElementById('cb');if(cb)cb.innerHTML='<div class="center muted" style="padding:30px">Cámara no disponible — usa Subir</div>';}
+}
+function snap(what){const v=document.getElementById('cam');if(!v||!v.videoWidth){toast('Cámara no lista');return;}
+  const c=document.createElement('canvas');c.width=300;c.height=225;c.getContext('2d').drawImage(v,0,0,300,225);
+  setImg(what,c.toDataURL('image/jpeg',0.6));}
+function upload(e,what){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>setImg(what,r.result);r.readAsDataURL(f);}
+function setImg(what,data){stopCam();if(what==='product'){editImg=data;}else if(what==='pallet'){palletPhoto=data;}
+  toast('Imagen lista','ok');closeBackTo(what);}
+function closeBackTo(what){stopCam();
+  if(what==='product'){editProduct(editSku);}        // reabre conservando scratch + nueva imagen
+  else if(what==='pallet'){renderPalletBuilder();}}
+function stopCam(){if(scanRAF)cancelAnimationFrame(scanRAF);scanRAF=null;detector=null;
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}}
+
+/* ---------------- PEDIDOS (interno) ---------------- */
+function viewOrders(){
+  const sorted=[...ORDERS].sort((a,b)=>{const open=o=>o.status!=='Entregado'&&o.status!=='Cancelado'?0:1;
+    const d=open(a)-open(b);return d||orderSort(a,b);});
+  const rows=sorted.map(o=>{const e=etaClass(o);
+    const stc={Pendiente:'p-low','En preparación':'p-info','En ruta':'p-info',Entregado:'p-ok',Cancelado:'p-out'}[o.status]||'p-mut';
+    return `<tr>
+      <td class="mono">#${o.id}</td>
+      <td><b>${o.clientName.split('·')[0].trim()}</b><br><span class="muted mono" style="font-size:10px">${o.zone}</span></td>
+      <td><span class="pill ${PRIO[o.priority].cls}">${PRIO[o.priority].label}</span></td>
+      <td><span class="eta-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${e.k==='holg'?'var(--ok)':e.k==='just'?'var(--warn)':'var(--bad)'}"></span> ${e.label}</td>
+      <td><b>${fmt(o.total)}</b></td>
+      <td>${o.returnsPending?`<span class="pill p-ret">♻${o.returnsPending}</span>`:'—'}</td>
+      <td><span class="pill ${stc}">${o.status}</span></td>
+      <td class="right">
+        ${o.status==='Pendiente'?`<button class="btn sm" onclick="setOrder(${o.id},'En preparación')">Preparar</button>`:''}
+        ${o.status==='En preparación'?`<button class="btn sm" onclick="setOrder(${o.id},'En ruta')">A ruta</button>`:''}
+        ${o.status==='En ruta'?`<button class="btn sm primary" onclick="deliverOrder(${o.id})">Entregar</button>`:''}
+        ${o.status==='Pendiente'?`<button class="btn sm danger" onclick="cancelOrder(${o.id})">✕</button>`:''}
+      </td></tr>`;}).join('')||`<tr><td colspan="8" class="empty">Sin pedidos.</td></tr>`;
+  return `<div class="h-row"><h1>Pedidos</h1><span class="sub">ordenados por prioridad y tiempo de entrega</span>
+    <div class="spacer"></div><button class="btn primary" onclick="openNewOrder()">+ Nuevo pedido</button></div>
+    <div class="panel"><h2>Cola <span class="tag">${ORDERS.length}</span></h2><div style="overflow-x:auto"><table>
+    <thead><tr><th>#</th><th>Cliente</th><th>Prioridad</th><th>Entrega</th><th>Total</th><th>♻</th><th>Estado</th><th></th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>`;
+}
+function setOrder(id,s){const o=ORDERS.find(x=>x.id===id);o.status=s;upsert('orders',id,o);dbAudit('pedido_estado',`#${id}→${s}`);buildNav();render();}
+function deliverOrder(id){const o=ORDERS.find(x=>x.id===id);
+  if(cloudReady()){txDeliver(o).then(()=>{dbAudit('pedido_entregado',`#${id} ${o.clientName}`);toast('Entregado','ok');}).catch(e=>toast(e.message,'err'));return;}
+  o.items.forEach(i=>{const p=P(i.sku);p.committed=Math.max(0,p.committed-i.qty);p.stock=Math.max(0,p.stock-i.qty);upsert('products',i.sku,p);});
+  o.status='Entregado';o.delivered=nowStr();upsert('orders',id,o);dbAudit('pedido_entregado',`#${id} ${o.clientName}`);buildNav();toast('Entregado','ok');render();}
+function cancelOrder(id){const o=ORDERS.find(x=>x.id===id);
+  if(cloudReady()){txCancel(o).then(()=>{dbAudit('pedido_cancelado',`#${id}`);toast('Cancelado · stock liberado');}).catch(e=>toast(e.message,'err'));return;}
+  o.items.forEach(i=>{const p=P(i.sku);p.committed=Math.max(0,p.committed-i.qty);upsert('products',i.sku,p);});
+  o.status='Cancelado';o.returnsPending=0;upsert('orders',id,o);dbAudit('pedido_cancelado',`#${id}`);buildNav();toast('Cancelado · stock liberado');render();}
+
+/* ----- crear pedido interno (empleado) ----- */
+let draft={},draftClient=null,draftPrio='normal',draftWanted=null;
+function openNewOrder(){draft={};draftClient=CLIENTS[0].id;draftPrio='normal';
+  const t=new Date(Date.now()+4*36e5);draftWanted=t.toISOString().slice(0,16);renderOrderModal();}
+function renderOrderModal(){
+  const cOpts=CLIENTS.map(c=>`<option value="${c.id}" ${c.id===draftClient?'selected':''}>${c.name}</option>`).join('');
+  const rows=PRODUCTS.map(p=>{const a=available(p),q=draft[p.sku]||0,out=a<=0;
+    return `<tr><td>${thumb(p)}</td><td><b>${p.name}</b><br><span class="muted mono" style="font-size:10px">${fmtPack(p)} · ${fmt(p.price)}/${p.unit}</span></td>
+      <td><span class="pill p-${stockState(p)}">${a}</span></td>
+      <td class="right"><span class="qty"><button onclick="draftAdj('${p.sku}',-1)">−</button><span class="v">${q}</span><button onclick="draftAdj('${p.sku}',1)" ${out?'disabled':''}>+</button></span></td></tr>`;}).join('');
+  const total=Object.keys(draft).reduce((s,k)=>s+P(k).price*draft[k],0);const lines=Object.keys(draft).filter(s=>draft[s]>0);
+  openModal(`<button class="x" onclick="closeModal()">×</button><h3>Nuevo pedido</h3>
+    <div class="row2" style="margin-top:8px"><div class="field"><label>Cliente</label><select id="oc" onchange="draftClient=this.value">${cOpts}</select></div>
+      <div class="field"><label>Prioridad</label><select id="op" onchange="draftPrio=this.value">
+        ${Object.entries(PRIO).map(([k,v])=>`<option value="${k}" ${draftPrio===k?'selected':''}>${v.label}</option>`).join('')}</select></div></div>
+    <div class="field"><label>Entrega deseada</label><input id="ow" type="datetime-local" value="${draftWanted}" onchange="draftWanted=this.value"></div>
+    <div style="max-height:34vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:4px 8px;margin-bottom:12px"><table><tbody>${rows}</tbody></table></div>
+    <div class="flex between" style="font-size:18px;font-weight:800;margin-bottom:10px"><span>Total</span><span style="color:var(--acc2)">${fmt(total)}</span></div>
+    <button class="btn primary" style="width:100%" ${lines.length?'':'disabled'} onclick="confirmOrder()">Confirmar · reservar stock</button>`);}
+function draftAdj(sku,d){const p=P(sku),cur=draft[sku]||0,nx=cur+d;if(nx<0)return;
+  if(d>0&&nx>available(p)){toast(`Solo ${available(p)} disponibles`,'err');return;}draft[sku]=nx;if(!draft[sku])delete draft[sku];renderOrderModal();}
+async function confirmOrder(){const lines=Object.keys(draft).filter(s=>draft[s]>0);if(!lines.length)return;
+  for(const s of lines)if(draft[s]>available(P(s))){toast('Stock insuficiente en '+P(s).name,'err');return;}
+  const c=CLIENTS.find(x=>x.id===draftClient);let total=0,ret=0;const items=[];
+  lines.forEach(s=>{const p=P(s);total+=p.price*draft[s];if(p.returnable)ret+=draft[s];items.push({sku:s,qty:draft[s]});});
+  const id=await nextSeq('order',()=>orderSeq++);
+  const order={id,clientId:c.id,clientName:c.name,zone:c.zone,items,total,priority:draftPrio,
+    createdAt:new Date().toISOString(),wantedAt:draftWanted?new Date(draftWanted).toISOString():null,
+    status:'Pendiente',returnsPending:ret,created:nowStr()};
+  if(cloudReady()){
+    try{await txReserveOrder(order,Object.assign({},draft));}catch(e){toast(e.message,'err');return;}
+  }else{
+    lines.forEach(s=>{P(s).committed+=draft[s];});
+    ORDERS.unshift(order);save();
+  }
+  dbAudit('pedido_creado',`#${id} ${c.name} · ${fmt(total)} · ${draftPrio}`);buildNav();closeModal();toast('Pedido confirmado','ok');render();}
+
+/* ---------------- PORTAL CLIENTE: SHOP ---------------- */
+let cart={},cliPrio='normal',cliWanted=null;
+function viewShop(){
+  if(!MEcli)return viewDash();
+  if(!cliWanted){const t=new Date(Date.now()+4*36e5);cliWanted=t.toISOString().slice(0,16);}
+  const cards=PRODUCTS.map(p=>{const a=available(p),st=stockState(p);
+    return `<div class="pcard"><div class="ph" style="${p.img?`background-image:url('${p.img}')`:''}">
+        ${p.img?'':p.emoji}<span class="fmt">${fmtPack(p)}</span>
+        <span class="av pill p-${st}">${st==='out'?'agotado':a+' disp'}</span></div>
+      <div class="body"><div class="nm">${p.name}</div>
+        <div class="meta">${p.size} · ${p.unit}${p.returnable?' · ♻ retornable':''}</div>
+        <div class="price">${fmt(p.price)} <small>/${p.unit}</small></div>
+        <div class="add"><div class="qty" style="width:100%;justify-content:space-between">
+          <button onclick="cartAdj('${p.sku}',-1)">−</button><span class="v" id="cq-${p.sku}">${cart[p.sku]||0}</span>
+          <button onclick="cartAdj('${p.sku}',1)" ${st==='out'?'disabled':''}>+</button></div></div>
+      </div></div>`;}).join('');
+  return `<div class="h-row"><h1>Hacer pedido</h1><span class="sub">${MEcli.name}</span></div>
+    <div class="grid" style="grid-template-columns:1fr 320px">
+      <div><div class="panel"><h2>Catálogo</h2><div class="shop-grid">${cards}</div></div></div>
+      <div id="cart-side"></div>
+    </div>`;
+}
+function cartAdj(sku,d){const p=P(sku),cur=cart[sku]||0,nx=cur+d;if(nx<0)return;
+  if(d>0&&nx>available(p)){toast(`Solo ${available(p)} disponibles`,'err');return;}
+  cart[sku]=nx;if(!cart[sku])delete cart[sku];
+  const el=document.getElementById('cq-'+sku);if(el)el.textContent=cart[sku]||0;renderCartSidebar();}
+function renderCartSidebar(){
+  const el=document.getElementById('cart-side');if(!el)return;
+  const lines=Object.keys(cart).filter(s=>cart[s]>0);let total=0;
+  const body=lines.map(s=>{const p=P(s),sub=p.price*cart[s];total+=sub;
+    return `<div class="cart-line">${thumb(p)}<div class="ci"><div class="n">${p.name}</div>
+      <div class="s">${cart[s]} × ${fmt(p.price)} · ${fmtPack(p)}</div></div>
+      <div style="text-align:right"><b>${fmt(sub)}</b><br><span class="qty" style="gap:4px">
+        <button onclick="cartAdj('${s}',-1)" style="width:24px;height:24px;font-size:13px">−</button>
+        <button onclick="cartAdj('${s}',1)" style="width:24px;height:24px;font-size:13px">+</button></span></div></div>`;}).join('')
+    ||'<div class="empty" style="padding:24px"><div class="ic">🛒</div>Carrito vacío</div>';
+  const fakeOrder={items:lines.map(s=>({sku:s,qty:cart[s]})),createdAt:new Date().toISOString(),wantedAt:cliWanted?new Date(cliWanted).toISOString():null,priority:cliPrio};
+  const e=lines.length?etaClass(fakeOrder):null;
+  el.innerHTML=`<div class="panel" style="position:sticky;top:72px"><h2>Tu pedido</h2>${body}
+    <div class="flex between" style="font-size:20px;font-weight:800;margin:12px 0"><span>Total</span><span style="color:var(--acc2)">${fmt(total)}</span></div>
+    <div class="field"><label>Prioridad</label><select onchange="cliPrio=this.value">
+      ${Object.entries(PRIO).map(([k,v])=>`<option value="${k}" ${cliPrio===k?'selected':''}>${v.label}</option>`).join('')}</select></div>
+    <div class="field"><label>¿Cuándo lo necesitas?</label><input type="datetime-local" value="${cliWanted}" onchange="cliWanted=this.value;renderCartSidebar()"></div>
+    ${e?`<div class="eta-row ${e.cls}" style="margin-bottom:12px"><span class="eta-dot"></span><div><b>${e.label}</b><br><span class="muted mono" style="font-size:10.5px">${e.txt}</span></div></div>`:''}
+    <button class="btn primary" style="width:100%" ${lines.length?'':'disabled'} onclick="cliCheckout()">Enviar pedido</button>
+    <p class="muted mono" style="font-size:10.5px;margin-top:8px">Al enviar se reserva tu stock y se avisa al almacén.</p></div>`;
+}
+async function cliCheckout(){const lines=Object.keys(cart).filter(s=>cart[s]>0);if(!lines.length)return;
+  for(const s of lines)if(cart[s]>available(P(s))){toast('Sin stock suficiente en '+P(s).name,'err');return;}
+  let total=0,ret=0;const items=[];lines.forEach(s=>{const p=P(s);total+=p.price*cart[s];if(p.returnable)ret+=cart[s];items.push({sku:s,qty:cart[s]});});
+  const id=await nextSeq('order',()=>orderSeq++);
+  const order={id,clientId:MEcli.id,clientName:MEcli.name,zone:MEcli.zone,items,total,priority:cliPrio,
+    createdAt:new Date().toISOString(),wantedAt:cliWanted?new Date(cliWanted).toISOString():null,status:'Pendiente',returnsPending:ret,created:nowStr()};
+  if(cloudReady()){
+    try{await txReserveOrder(order,Object.assign({},cart));}catch(e){toast(e.message,'err');return;}
+  }else{
+    lines.forEach(s=>{P(s).committed+=cart[s];});ORDERS.unshift(order);save();
+  }
+  dbAudit('pedido_cliente',`#${id} ${MEcli.name} · ${fmt(total)}`);cart={};toast('Pedido enviado','ok');go('myorders');}
+
+/* ---------------- PORTAL CLIENTE: MIS PEDIDOS ---------------- */
+function viewMyOrders(){
+  if(!MEcli)return viewDash();
+  const mine=ORDERS.filter(o=>o.clientId===MEcli.id);
+  const cards=mine.map(o=>{const e=etaClass(o);
+    const stc={Pendiente:'p-low','En preparación':'p-info','En ruta':'p-info',Entregado:'p-ok',Cancelado:'p-out'}[o.status]||'p-mut';
+    const items=o.items.map(i=>{const p=P(i.sku);return `<div class="cart-line">${thumb(p)}<div class="ci"><div class="n">${p.name}</div>
+      <div class="s">${i.qty} × ${fmt(p.price)} · ${fmtPack(p)}</div></div><b>${fmt(p.price*i.qty)}</b></div>`;}).join('');
+    return `<div class="panel"><div class="flex between" style="margin-bottom:8px">
+      <div><b>Pedido #${o.id}</b> <span class="pill ${PRIO[o.priority].cls}">${PRIO[o.priority].label}</span></div>
+      <span class="pill ${stc}">${o.status}</span></div>
+      ${items}
+      <div class="flex between" style="font-size:17px;font-weight:800;margin-top:10px"><span>Total general</span><span style="color:var(--acc2)">${fmt(o.total)}</span></div>
+      <div class="eta-row ${e.cls}" style="margin-top:10px"><span class="eta-dot"></span><div><b>${e.label}</b><br><span class="muted mono" style="font-size:10.5px">${e.txt}</span></div></div>
+      ${o.returnsPending?`<p class="mono" style="font-size:11px;color:var(--ret);margin-top:6px">♻ ${o.returnsPending} envases a devolver vacíos</p>`:''}
+    </div>`;}).join('')||'<div class="empty"><div class="ic">📭</div>Aún no has hecho pedidos.</div>';
+  return `<div class="h-row"><h1>Mis pedidos</h1><span class="sub">cantidades, precios y total general</span></div>${cards}`;
+}
+
+/* ---------------- RETORNABLES ---------------- */
+function viewReturns(){
+  const pend=ORDERS.filter(o=>o.returnsPending>0);
+  const rows=pend.map(o=>`<tr><td class="mono">#${o.id}</td><td><b>${o.clientName.split('·')[0].trim()}</b></td>
+    <td>${o.items.filter(i=>P(i.sku)&&P(i.sku).returnable).map(i=>`${i.qty}× ${P(i.sku).name}`).join('<br>')}</td>
+    <td><span class="pill p-ret">${o.returnsPending} pdtes</span></td>
+    <td class="right"><button class="btn sm" onclick="openReturn(${o.id})">Registrar retorno</button></td></tr>`).join('')
+    ||'<tr><td colspan="5" class="empty">Sin envases pendientes ✓</td></tr>';
+  const inv=PRODUCTS.filter(p=>p.returnable).map(p=>`<tr><td><b>${p.emoji} ${p.name}</b></td><td>${p.stock} llenos</td><td><span class="pill p-ret">${p.emptiesIn||0} vacíos</span></td></tr>`).join('');
+  return `<div class="h-row"><h1>Retornables ♻</h1><span class="sub">lleno entregado → vacío devuelto</span></div>
+    <div class="grid" style="grid-template-columns:1.4fr 1fr">
+    <div class="panel"><h2>Pendientes de devolución</h2><div style="overflow-x:auto"><table>
+    <thead><tr><th>#</th><th>Cliente</th><th>Envases</th><th>Pdte</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="panel"><h2>Inventario envases</h2><table><thead><tr><th>Producto</th><th>Llenos</th><th>Vacíos</th></tr></thead><tbody>${inv}</tbody></table></div></div>`;
+}
+function openReturn(id){const o=ORDERS.find(x=>x.id===id);openModal(`<button class="x" onclick="closeModal()">×</button>
+  <h3>Retorno · #${id}</h3><p class="muted">${o.clientName} · ${o.returnsPending} pendientes</p>
+  <div class="field" style="margin-top:12px"><label>Vacíos devueltos</label><input id="rt-q" type="number" value="${o.returnsPending}" min="0" max="${o.returnsPending}"></div>
+  <button class="btn primary" onclick="doReturn(${id})">Confirmar</button>`);}
+function doReturn(id){const o=ORDERS.find(x=>x.id===id);const q=Math.min(o.returnsPending,+document.getElementById('rt-q').value||0);
+  o.returnsPending-=q;upsert('orders',id,o);
+  o.items.forEach(i=>{const p=P(i.sku);if(p&&p.returnable){p.emptiesIn=(p.emptiesIn||0)+q;upsert('products',i.sku,p);}});
+  dbAudit('retorno_envases',`#${id} · ${q} vacíos`);closeModal();toast(`${q} vacíos registrados`,'ok');render();}
+
+/* ---------------- RUTAS ---------------- */
+function viewRoutes(){
+  const ready=ORDERS.filter(o=>o.status==='En preparación'||o.status==='En ruta');
+  const unassigned=ready.filter(o=>!ROUTES.some(r=>r.orderIds.includes(o.id)));
+  const cards=ROUTES.map(r=>{const v=VEHICLES.find(x=>x.id===r.vehicleId);
+    const load=r.orderIds.reduce((s,oid)=>{const o=ORDERS.find(x=>x.id===oid);return s+(o?o.items.reduce((a,i)=>a+(P(i.sku)?P(i.sku).weight*i.qty:0),0):0);},0);
+    const vol=r.orderIds.reduce((s,oid)=>{const o=ORDERS.find(x=>x.id===oid);return s+(o?o.items.reduce((a,i)=>a+(P(i.sku)?dimVolM3(P(i.sku).dims)*i.qty:0),0):0);},0);
+    const pctW=v?Math.round(load/v.maxWeight*100):0,pctV=v?Math.round(vol/v.maxVol*100):0,over=pctW>100||pctV>100;
+    const stops=r.orderIds.map((oid,idx)=>{const o=ORDERS.find(x=>x.id===oid);return o?`<div class="route-stop"><div class="seq">${idx+1}</div>
+      <div style="flex:1"><b>${o.clientName.split('·')[0].trim()}</b> <span class="pill ${PRIO[o.priority].cls}">${PRIO[o.priority].label}</span>
+      <br><span class="muted mono" style="font-size:10.5px">${o.items.length} líneas · ${fmt(o.total)}</span></div>
+      <button class="btn sm ghost" onclick="unassign(${r.id},${oid})">quitar</button></div>`:'';}).join('')||'<p class="muted">Sin paradas.</p>';
+    return `<div class="panel"><h2>Ruta #${r.id} <span class="tag">${r.status}</span></h2>
+      <div class="flex between" style="margin-bottom:6px"><span>${v?v.emoji+' '+v.name:'—'} · ${r.driver}</span>
+        <span class="muted mono" style="font-size:11px">${load}kg/${v?v.maxWeight:'?'} · ${vol.toFixed(2)}/${v?v.maxVol:'?'}m³</span></div>
+      <div class="veh-bar ${over?'over':''}"><i style="width:${Math.min(100,Math.max(pctW,pctV))}%"></i></div>
+      ${over?'<p class="mono" style="color:var(--bad);font-size:11px;margin-top:5px">⚠ Sobrecarga — divide el reparto</p>':''}
+      <hr class="sep">${stops}
+      <div class="wrap-gap" style="margin-top:10px"><button class="btn sm" onclick="optimize(${r.id})">⚡ Optimizar</button>
+      ${r.status!=='Completada'?`<button class="btn sm primary" onclick="completeRoute(${r.id})">Completar</button>`:''}</div></div>`;}).join('');
+  const un=unassigned.map(o=>`<div class="route-stop"><div style="flex:1"><b>${o.clientName.split('·')[0].trim()}</b>
+    <span class="pill ${PRIO[o.priority].cls}">${PRIO[o.priority].label}</span></div>
+    <select id="as-${o.id}" style="width:auto">${ROUTES.filter(r=>r.status!=='Completada').map(r=>`<option value="${r.id}">Ruta #${r.id}</option>`).join('')||'<option>—</option>'}</select>
+    <button class="btn sm" onclick="assign(${o.id})" ${ROUTES.length?'':'disabled'}>asignar</button></div>`).join('')||'<p class="muted center">Nada sin asignar.</p>';
+  return `<div class="h-row"><h1>Rutas</h1><span class="sub">capacidad por peso y volumen real (de las dimensiones)</span>
+    <div class="spacer"></div><button class="btn primary" onclick="openNewRoute()">+ Nueva ruta</button></div>
+    <div class="grid" style="grid-template-columns:1fr 1.3fr"><div class="panel"><h2>Listos sin asignar</h2>${un}</div>
+    <div>${cards||'<div class="panel empty">Sin rutas.</div>'}</div></div>`;
+}
+function openNewRoute(){const v=VEHICLES.map(v=>`<option value="${v.id}">${v.emoji} ${v.name} · ${v.maxWeight}kg/${v.maxVol}m³${v.cooled?' ❄':''}</option>`).join('');
+  openModal(`<button class="x" onclick="closeModal()">×</button><h3>Nueva ruta</h3>
+    <div class="field" style="margin-top:10px"><label>Vehículo</label><select id="nr-v">${v}</select></div>
+    <button class="btn primary" onclick="doNewRoute()">Crear</button>`);}
+async function doNewRoute(){const vid=document.getElementById('nr-v').value,v=VEHICLES.find(x=>x.id===vid);
+  const id=await nextSeq('route',()=>routeSeq++);
+  const r={id,vehicleId:vid,vehicle:v.name,driver:v.driver,orderIds:[],status:'Planificada'};
+  ROUTES.unshift(r);upsert('routes',id,r);dbAudit('ruta_creada',`#${id}`);closeModal();toast('Ruta creada','ok');render();}
+function assign(oid){const rid=+document.getElementById('as-'+oid).value,r=ROUTES.find(x=>x.id===rid);if(!r)return;
+  r.orderIds.push(oid);upsert('routes',rid,r);const o=ORDERS.find(x=>x.id===oid);o.status='En ruta';upsert('orders',oid,o);
+  dbAudit('ruta_asignar',`#${oid}→ruta#${rid}`);toast('Asignado','ok');render();}
+function unassign(rid,oid){const r=ROUTES.find(x=>x.id===rid);r.orderIds=r.orderIds.filter(x=>x!==oid);upsert('routes',rid,r);
+  const o=ORDERS.find(x=>x.id===oid);if(o){o.status='En preparación';upsert('orders',oid,o);}save();render();}
+function optimize(rid){const r=ROUTES.find(x=>x.id===rid);
+  r.orderIds.sort((a,b)=>{const oa=ORDERS.find(x=>x.id===a),ob=ORDERS.find(x=>x.id===b);
+    const pr=PRIO[oa.priority].rank-PRIO[ob.priority].rank;return pr||(oa.zone>ob.zone?1:-1);});
+  upsert('routes',rid,r);dbAudit('ruta_optimizada',`#${rid}`);toast('Reordenada por prioridad y zona','ok');render();}
+async function completeRoute(rid){const r=ROUTES.find(x=>x.id===rid);
+  for(const oid of r.orderIds){const o=ORDERS.find(x=>x.id===oid);if(!o||o.status!=='En ruta')continue;
+    if(cloudReady()){try{await txDeliver(o);}catch(e){toast(e.message,'err');return;}}
+    else{o.items.forEach(i=>{const p=P(i.sku);p.committed=Math.max(0,p.committed-i.qty);p.stock=Math.max(0,p.stock-i.qty);upsert('products',i.sku,p);});
+      o.status='Entregado';o.delivered=nowStr();upsert('orders',oid,o);}}
+  r.status='Completada';upsert('routes',rid,r);dbAudit('ruta_completada',`#${rid}`);buildNav();toast('Ruta completada','ok');render();}
+
+/* ---------------- FLOTA ---------------- */
+function viewFleet(){
+  const rows=VEHICLES.map(v=>`<tr><td style="font-size:22px">${v.emoji}</td>
+    <td><b>${v.name}</b><br><span class="muted mono" style="font-size:11px">${v.type}${v.cooled?' · ❄':''}</span></td>
+    <td>${v.driver}</td><td>${v.maxWeight} kg</td><td>${v.maxVol} m³</td>
+    <td>${(()=>{const r=ROUTES.find(x=>x.vehicleId===v.id&&x.status!=='Completada');return r?`<span class="pill p-info">Ruta #${r.id}</span>`:'<span class="pill p-ok">Libre</span>';})()}</td></tr>`).join('');
+  return `<div class="h-row"><h1>Flota</h1><span class="sub">tipos y capacidad de carga</span>
+    <div class="spacer"></div>${isSuper()?'<button class="btn primary" onclick="openNewVehicle()">+ Vehículo</button>':''}</div>
+    <div class="panel"><h2>Vehículos <span class="tag">${VEHICLES.length}</span></h2><div style="overflow-x:auto"><table>
+    <thead><tr><th></th><th>Vehículo</th><th>Operario</th><th>Peso máx</th><th>Volumen</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function openNewVehicle(){openModal(`<button class="x" onclick="closeModal()">×</button><h3>Nuevo vehículo</h3>
+  <div class="row2"><div class="field"><label>Nombre</label><input id="nv-name"></div><div class="field"><label>Tipo</label><input id="nv-type" value="Furgón"></div></div>
+  <div class="row3"><div class="field"><label>Peso kg</label><input id="nv-w" type="number" value="1000"></div>
+  <div class="field"><label>Vol m³</label><input id="nv-vol" type="number" value="6"></div><div class="field"><label>Operario</label><input id="nv-d"></div></div>
+  <div class="field"><label>Refrigerado</label><select id="nv-c"><option value="false">No</option><option value="true">Sí</option></select></div>
+  <button class="btn primary" onclick="doNewVehicle()">Añadir</button>`);}
+function doNewVehicle(){const g=id=>document.getElementById(id).value;
+  const nv={id:'V'+Date.now(),name:g('nv-name')||'Vehículo',type:g('nv-type'),emoji:'🚐',maxWeight:+g('nv-w'),maxVol:+g('nv-vol'),driver:g('nv-d')||'—',cooled:g('nv-c')==='true'};
+  VEHICLES.push(nv);upsert('vehicles',nv.id,nv);dbAudit('vehiculo_creado',g('nv-name'));closeModal();toast('Añadido','ok');render();}
+
+/* ---------------- PALLETS ---------------- */
+let palletDraft=Array(16).fill(null),palletPick=null,palletPhoto=null;
+function viewPallets(){
+  const cards=PALLETS.map(pl=>`<div class="panel"><h2>Pallet #${pl.id} <span class="tag">${pl.slots.filter(Boolean).length}/16</span></h2>
+    <div class="flex" style="gap:14px;align-items:flex-start;flex-wrap:wrap">
+      <div style="width:150px;flex-shrink:0">${pl.photo?`<div class="thumb lg" style="background-image:url('${pl.photo}')"></div>`:`<div class="pallet">${pl.slots.map(s=>`<div class="slot ${s?'filled':''}">${s?(P(s)?P(s).emoji:'📦'):''}</div>`).join('')}</div>`}</div>
+      <div style="flex:1;min-width:160px"><div class="muted mono" style="font-size:11px">Contenido:</div>
+        ${Object.entries(pl.slots.filter(Boolean).reduce((a,s)=>{a[s]=(a[s]||0)+1;return a;},{})).map(([s,n])=>`<div style="font-size:13px">${P(s)?P(s).emoji+' '+P(s).name:s} × ${n}</div>`).join('')}
+        <div class="mono" style="font-size:11px;margin-top:8px;color:var(--acc2)">ID: ${pl.hash}</div>
+        ${pl.photo?'<span class="pill p-ok" style="margin-top:6px">📷 foto vinculada</span>':''}</div></div></div>`).join('');
+  return `<div class="h-row"><h1>Pallets 🧱</h1><span class="sub">compón y vincula una foto para identificar el contenido</span>
+    <div class="spacer"></div><button class="btn primary" onclick="openPalletBuilder()">+ Componer</button></div>
+    ${cards||'<div class="panel empty"><div class="ic">🧱</div>Sin pallets.</div>'}`;
+}
+function openPalletBuilder(){palletDraft=Array(16).fill(null);palletPhoto=null;palletPick=null;renderPalletBuilder();}
+function renderPalletBuilder(){
+  const grid=palletDraft.map((s,i)=>`<div class="slot ${s?'filled':''}" onclick="palletSlot(${i})">${s?(P(s)?P(s).emoji:'📦'):'+'}${s?`<small>${P(s)?P(s).unit:''}</small>`:''}</div>`).join('');
+  const chips=PRODUCTS.map(p=>`<button class="btn sm ghost ${palletPick===p.sku?'primary':''}" onclick="palletPick='${p.sku}';renderPalletBuilder()">${p.emoji} ${p.name}</button>`).join('');
+  const comp=Object.entries(palletDraft.filter(Boolean).reduce((a,s)=>{a[s]=(a[s]||0)+1;return a;},{})).map(([s,n])=>`${P(s).emoji} ${P(s).name} ×${n}`).join(' · ')||'vacío';
+  openModal(`<button class="x" onclick="closeModal()">×</button><h3>Componer pallet</h3>
+    <p class="muted mono" style="font-size:11px">1) elige producto 2) toca un hueco (toca lleno para vaciar)</p>
+    <div class="wrap-gap" style="margin:10px 0">${chips}</div>
+    <div class="flex" style="gap:16px;align-items:flex-start;flex-wrap:wrap">
+      <div class="pallet" style="width:230px;flex-shrink:0">${grid}</div>
+      <div style="flex:1;min-width:170px"><div class="muted mono" style="font-size:11px;margin-bottom:6px">Composición:</div>
+        <div style="font-size:13px;margin-bottom:14px">${comp}</div>
+        <div class="field"><label>Foto identificativa</label>
+          <button class="btn sm" onclick="openCamFor('pallet')">📷 Capturar / subir</button>
+          <div style="margin-top:6px">${palletPhoto?'<span class="pill p-ok">📷 foto lista</span>':'<span class="muted mono" style="font-size:11px">sin foto</span>'}</div></div></div></div>
+    <button class="btn primary" style="width:100%;margin-top:12px" onclick="savePallet()">Guardar pallet</button>`);}
+function palletSlot(i){if(palletDraft[i]){palletDraft[i]=null;}else if(palletPick){palletDraft[i]=palletPick;}else{toast('Elige un producto');return;}renderPalletBuilder();}
+function savePallet(){const f=palletDraft.filter(Boolean);if(!f.length){toast('Pallet vacío','err');return;}
+  const hash='PLT-'+Math.random().toString(36).slice(2,7).toUpperCase();
+  nextSeq('pallet',()=>palletSeq++).then(id=>{
+    const pl={id,slots:palletDraft.slice(),hash,photo:palletPhoto};
+    PALLETS.unshift(pl);upsert('pallets',id,pl);
+    dbAudit('pallet_compuesto',`#${id} · ${f.length} bultos · ${hash}`);palletPhoto=null;closeModal();toast('Pallet guardado','ok');render();});}
+
+/* ---------------- AUDITORÍA ---------------- */
+let auditFilter='';
+function viewAudit(){
+  const list=AUDIT.filter(a=>!auditFilter||a.action===auditFilter).slice(0,200).map(a=>`<div class="audit-ln"><span class="t">${a.t}</span><span class="u">${a.user}</span><span><span class="chip">${a.action}</span> ${a.detail}</span></div>`).join('')||'<p class="empty">Sin registros.</p>';
+  const acts=[...new Set(AUDIT.map(a=>a.action))];
+  return `<div class="h-row"><h1>Auditoría 🔍</h1><span class="sub">registro de cada acción</span>
+    <div class="spacer"></div><button class="btn ghost sm" onclick="exportAudit()">⬇ CSV</button></div>
+    <div class="panel"><div class="tabs"><button class="${!auditFilter?'on':''}" onclick="auditFilter='';render()">Todo</button>
+    ${acts.map(a=>`<button class="${auditFilter===a?'on':''}" onclick="auditFilter='${a}';render()">${a}</button>`).join('')}</div>${list}</div>`;
+}
+function exportAudit(){const csv='fecha,usuario,accion,detalle\n'+AUDIT.map(a=>`"${a.t}","${a.user}","${a.action}","${a.detail}"`).join('\n');
+  const b=new Blob([csv],{type:'text/csv'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='auditoria.csv';a.click();toast('CSV exportado','ok');}
+
+/* ---------------- USUARIOS / CLIENTES + PERMISOS ---------------- */
+let usersTab='emp';
+function viewUsers(){
+  if(!isSuper())return `<div class="empty"><div class="ic">🔒</div><h2 style="justify-content:center">Solo el Súper Admin gestiona accesos</h2></div>`;
+  const head=TABS.map(t=>`<th class="center" title="${t.label}">${t.ic}</th>`).join('');
+  const empRows=USERS.map((u,ui)=>{const tabs=userTabs(u);
+    const perms=TABS.map(t=>`<td class="center"><button class="tg ${tabs.includes(t.id)?'on':''}" onclick="togglePerm(${ui},'${t.id}')" ${u.role==='super'?'disabled style="opacity:.5"':''}></button></td>`).join('');
+    return `<tr><td><div class="flex"><div class="avatar" style="width:26px;height:26px;font-size:11px">${u.name[0].toUpperCase()}</div>
+      <div><b style="font-size:12px">${u.name}</b><br><span class="muted mono" style="font-size:10px">${u.email}</span></div></div></td>
+      <td><select onchange="setRole(${ui},this.value)" ${u.email==='carlosreyesrivera12@gmail.com'?'disabled':''} style="width:auto;font-size:11px">
+        ${Object.entries(ROLE_PRESETS).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v.label}</option>`).join('')}</select></td>
+      ${perms}<td class="right">${u.email==='carlosreyesrivera12@gmail.com'?'👑':`<button class="btn sm danger" onclick="removeUser(${ui})">✕</button>`}</td></tr>`;}).join('');
+  const cliRows=CLIENTS.map((c,ci)=>`<tr><td><b>🏪 ${c.name}</b></td><td class="mono" style="font-size:11px">${c.email}</td><td>${c.zone}</td>
+    <td><span class="pill ${c.invited?'p-ok':'p-mut'}">${c.invited?'Invitado':'Pendiente'}</span></td>
+    <td class="right"><button class="btn sm danger" onclick="removeClient(${ci})">✕</button></td></tr>`).join('');
+  return `<div class="h-row"><h1>Usuarios y accesos 👥</h1><span class="sub">empleados con permisos granulares · clientes por invitación</span>
+    <div class="spacer"></div><button class="btn primary" onclick="${usersTab==='emp'?'openInviteEmp()':'openInviteCli()'}">+ Invitar</button></div>
+    <div class="tabs"><button class="${usersTab==='emp'?'on':''}" onclick="usersTab='emp';render()">Empleados</button>
+      <button class="${usersTab==='cli'?'on':''}" onclick="usersTab='cli';render()">Clientes</button></div>
+    ${usersTab==='emp'?`<div class="panel"><h2>Matriz de permisos <span class="tag">toca para activar acceso</span></h2>
+      <div class="matrix"><table><thead><tr><th>Usuario</th><th>Rol</th>${head}<th></th></tr></thead><tbody>${empRows}</tbody></table></div>
+      <p class="muted mono" style="font-size:11px;margin-top:10px">👑 carlosreyesrivera12@gmail.com es Súper Admin, intocable. Cambiar rol carga su preset; tocar una pestaña crea permiso a medida.</p></div>`
+    :`<div class="panel"><h2>Clientes (barras) <span class="tag">${CLIENTS.length}</span></h2><div style="overflow-x:auto"><table>
+      <thead><tr><th>Cliente</th><th>Email</th><th>Zona</th><th>Estado</th><th></th></tr></thead><tbody>${cliRows}</tbody></table></div>
+      <p class="muted mono" style="font-size:11px;margin-top:10px">Cada cliente solo ve su portal: catálogo, sus pedidos y totales. No accede a almacén ni a otros clientes.</p></div>`}`;
+}
+function setRole(ui,r){const u=USERS[ui];u.role=r;u.perms=null;upsert('users',u.email,u);dbAudit('rol_cambiado',`${u.email}→${ROLE_PRESETS[r].label}`);render();}
+function togglePerm(ui,tab){const u=USERS[ui];if(u.role==='super')return;let t=userTabs(u).slice();
+  t.includes(tab)?t=t.filter(x=>x!==tab):t.push(tab);u.perms=t;upsert('users',u.email,u);dbAudit('permiso_cambiado',`${u.email}·${tab}`);if(u===ME)buildNav();render();}
+function removeUser(ui){const u=USERS[ui];if(u.email===SUPER_EMAIL){toast('El Súper Admin no se elimina','err');return;}if(confirm('¿Eliminar '+u.email+'?')){removeDoc('users',u.email);dbAudit('usuario_eliminado',u.email);USERS.splice(ui,1);render();}}
+function removeClient(ci){const c=CLIENTS[ci];if(confirm('¿Eliminar cliente '+c.email+'?')){removeDoc('clients',c.email);dbAudit('cliente_eliminado',c.email);CLIENTS.splice(ci,1);render();}}
+function openInviteEmp(){openModal(`<button class="x" onclick="closeModal()">×</button><h3>Invitar empleado</h3>
+  <div class="field" style="margin-top:10px"><label>Email Gmail</label><input id="ie-mail" placeholder="persona@gmail.com"></div>
+  <div class="field"><label>Nombre</label><input id="ie-name"></div>
+  <div class="field"><label>Rol</label><select id="ie-role">${Object.entries(ROLE_PRESETS).filter(([k])=>k!=='super').map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select></div>
+  <button class="btn primary" onclick="doInviteEmp()">Invitar</button>`);}
+function doInviteEmp(){const m=document.getElementById('ie-mail').value.trim();if(!m){toast('Email requerido','err');return;}
+  if(USERS.some(u=>u.email===m)){toast('Ya existe','err');return;}
+  const nu={email:m.toLowerCase(),name:document.getElementById('ie-name').value||m.split('@')[0],role:document.getElementById('ie-role').value,perms:null};
+  USERS.push(nu);upsert('users',nu.email,nu);dbAudit('empleado_invitado',m);closeModal();toast('Empleado invitado · podrá entrar con Google','ok');render();}
+function openInviteCli(){openModal(`<button class="x" onclick="closeModal()">×</button><h3>Invitar cliente (barra)</h3>
+  <div class="field" style="margin-top:10px"><label>Email</label><input id="ic-mail" placeholder="barra@cliente.com"></div>
+  <div class="row2"><div class="field"><label>Nombre / barra</label><input id="ic-name" placeholder="Barra 40 · Stage X"></div>
+  <div class="field"><label>Zona</label><input id="ic-zone" value="Centro"></div></div>
+  <button class="btn primary" onclick="doInviteCli()">Invitar</button>`);}
+function doInviteCli(){const m=document.getElementById('ic-mail').value.trim();if(!m){toast('Email requerido','err');return;}
+  if(CLIENTS.some(c=>c.email===m)){toast('Ya existe','err');return;}
+  const id='B'+Math.floor(Math.random()*900+100);
+  const nc={id,email:m.toLowerCase(),name:document.getElementById('ic-name').value||('Cliente '+id),zone:document.getElementById('ic-zone').value||'Centro',invited:true};
+  CLIENTS.push(nc);upsert('clients',nc.email,nc);dbAudit('cliente_invitado',m);closeModal();toast('Cliente invitado · podrá entrar con Google','ok');render();}
+
+/* ---------------- SEED + INIT ---------------- */
+function seed(){
+  PRODUCTS=clean(SEED_PRODUCTS);VEHICLES=clean(SEED_VEHICLES);CLIENTS=clean(SEED_CLIENTS);USERS=clean(SEED_USERS);
+  const c=CLIENTS.find(x=>x.id==='B22');let total=0,ret=0;const items=[];const d={'KEG-LAG-50':5,'WAT-VID-RET':5,'ICE-SACO-5':10};
+  Object.keys(d).forEach(s=>{const p=P(s);p.committed+=d[s];total+=p.price*d[s];if(p.returnable)ret+=d[s];items.push({sku:s,qty:d[s]});});
+  ORDERS.push({id:orderSeq++,clientId:'B22',clientName:c.name,zone:c.zone,items,total,priority:'urgente',
+    createdAt:new Date().toISOString(),wantedAt:new Date(Date.now()+2*36e5).toISOString(),status:'En preparación',returnsPending:ret,created:nowStr()});
+}
+(function init(){
+  initFirebase();
+  if(cloudReady()){renderDemoList();return;}  // en nube, los datos llegan por onSnapshot tras login
+  const saved=atomicLoad();
+  if(saved&&saved.PRODUCTS&&saved.PRODUCTS.length){PRODUCTS=saved.PRODUCTS;ORDERS=saved.ORDERS||[];ROUTES=saved.ROUTES||[];PALLETS=saved.PALLETS||[];
+    AUDIT=saved.AUDIT||[];USERS=saved.USERS&&saved.USERS.length?saved.USERS:clean(SEED_USERS);
+    CLIENTS=saved.CLIENTS&&saved.CLIENTS.length?saved.CLIENTS:clean(SEED_CLIENTS);
+    VEHICLES=saved.VEHICLES&&saved.VEHICLES.length?saved.VEHICLES:clean(SEED_VEHICLES);
+    orderSeq=saved.orderSeq||orderSeq;routeSeq=saved.routeSeq||routeSeq;palletSeq=saved.palletSeq||palletSeq;}
+  else{seed();save();}
+  renderDemoList();
+})();
+
+</script>
+</body>
+</html>

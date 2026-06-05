@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.email.lower(); }
+    function isSuper() { return signedIn() && email() == 'carlosreyesrivera12@gmail.com'; }
+    function isEmployee() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(email()));
+    }
+    function isClient() {
+      return signedIn() && exists(/databases/$(database)/documents/clients/$(email()));
+    }
+    function isMember() { return isEmployee() || isClient(); }
+
+    // Empleados: el súper admin gestiona; cada uno puede leer si está logueado
+    match /users/{userEmail} {
+      allow read: if signedIn();
+      allow write: if isSuper();
+    }
+
+    // Clientes: empleados los gestionan; cada cliente puede leer su propio doc
+    match /clients/{clientEmail} {
+      allow read: if isEmployee() || (signedIn() && email() == clientEmail);
+      allow write: if isEmployee();
+    }
+
+    // Productos: leen todos los miembros; escriben empleados.
+    // Excepción: un cliente solo puede modificar el campo 'committed'
+    // (la reserva de stock que hace su propio pedido en transacción).
+    match /products/{sku} {
+      allow read: if isMember();
+      allow write: if isEmployee();
+      allow update: if isClient()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['committed'])
+        && request.resource.data.committed >= resource.data.committed
+        && request.resource.data.committed <= resource.data.stock - resource.data.buffer;
+    }
+
+    // Pedidos: cliente crea los suyos y lee los suyos; empleados todo
+    match /orders/{id} {
+      allow read: if isEmployee()
+        || (isClient() && resource.data.clientId != null
+            && get(/databases/$(database)/documents/clients/$(email())).data.id == resource.data.clientId);
+      allow create: if isEmployee()
+        || (isClient() && request.resource.data.clientId
+            == get(/databases/$(database)/documents/clients/$(email())).data.id);
+      allow update, delete: if isEmployee();
+    }
+
+    // Operación interna: solo empleados
+    match /routes/{id}   { allow read, write: if isEmployee(); }
+    match /pallets/{id}  { allow read, write: if isEmployee(); }
+    match /vehicles/{id} { allow read, write: if isEmployee(); }
+    match /meta/{id}     { allow read, write: if isMember(); }
+
+    // Auditoría: cualquiera logueado escribe su rastro; solo empleados leen;
+    // nadie edita ni borra (inmutable)
+    match /audit/{id} {
+      allow read: if isEmployee();
+      allow create: if isMember();
+      allow update, delete: if false;
+    }
+  }
+}
